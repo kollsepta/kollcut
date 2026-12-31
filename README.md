@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/film-eater.png" width="136" alt="Film Eater, the KollCut fox biting a strip of film">
+  <img src="film-eater.png" width="136" alt="Film Eater, the KollCut fox biting a strip of film">
   <h1>KollCut</h1>
   <p><strong>Cut the retakes. Keep the reaction.</strong></p>
   <p>Free video editing for commentary, reactions and stream highlights.</p>
@@ -21,7 +21,7 @@ KollCut finds pauses, retakes and vocal noises. You decide what stays. **Skipped
 
 ## Quick Cut
 
-![Quick Cut showing the edit list, microphone, protected source audio and excluded combined mix](assets/review.png)
+![Quick Cut showing the edit list, microphone, protected source audio and excluded combined mix](review.png)
 
 *This 18-second recording plays for 14.5 seconds after two cuts. The blue section mutes the microphone while the other audio keeps playing.*
 
@@ -45,7 +45,7 @@ These choices depend on what’s recorded on each track. If your mic and the sou
 
 ## Advanced
 
-![Advanced mode with a badge above a replay, fade handles, clip audio, three Main tracks and music](assets/layers.png)
+![Advanced mode with a badge above a replay, fade handles, clip audio, three Main tracks and music](layers.png)
 
 *The badge and replay sit above Main. The white triangles on the replay control its fades. Music has its own lane at the bottom.*
 
@@ -59,7 +59,7 @@ Select the replay and click **Conform**. Its clock pauses during the skipped sec
 
 | Before Conform | After Conform |
 | --- | --- |
-| ![At 8.5 seconds on Main, the replay timer reads 6.5 seconds](assets/beforeConform.png) | ![At the same position, the conformed replay timer reads 3.5 seconds](assets/afterConform.png) |
+| ![At 8.5 seconds on Main, the replay timer reads 6.5 seconds](beforeConform.png) | ![At the same position, the conformed replay timer reads 3.5 seconds](afterConform.png) |
 | The replay ends at **0:10**. Viewers miss three seconds. | The replay ends at **0:13**. Viewers see all eight seconds. |
 
 Use Conform for a replay, a timed image or an animation that should play through uninterrupted. Leave it off when an overlay needs to follow the original recording’s clock. Music conforms by default.
