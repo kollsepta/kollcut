@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="film-eater.png" width="136" alt="Film Eater, the KollCut fox biting a strip of film">
+  <img src="assets/film-eater.png" width="136" alt="Film Eater, the KollCut fox biting a strip of film">
   <h1>KollCut</h1>
   <p><strong>Cut the retakes. Keep the reaction.</strong></p>
   <p>Free video editing for commentary, reactions and stream highlights.</p>
@@ -11,17 +11,22 @@
   <p><a href="#quick-cut">Quick Cut</a> · <a href="#advanced">Advanced</a> · <a href="#conform">Conform</a> · <a href="#installation">Installation</a> · <a href="#compatibility">Compatibility</a> · <a href="#shortcuts">Shortcuts</a></p>
 </div>
 
-I built KollCut because I wanted to get through hours of footage without cutting around every pause by hand. I also wanted to be able to change my mind about a cut half an hour later.
-
-KollCut finds pauses, retakes and vocal noises. You decide what stays. **Skipped sections remain visible on the original timeline**, so you can bring a line back without undoing everything you edited after it.
+I built KollCut for the moment you realize the line you cut half an hour ago was actually worth keeping. On **Main**, the recording you analyze, a cut turns red. Select it and press **Delete** to bring it back, even after dozens of other edits.
 
 — [Kollsepta](https://www.youtube.com/@kollsepta)
 
-> **Beta 1.5.11** · The screenshots below use a demo project. Public builds will appear under [Releases](https://github.com/kollsepta/kollcut/releases). If there’s no release listed, the public download isn’t available yet.
+**Beta 1.5.11** · [Check for a download](https://github.com/kollsepta/kollcut/releases) · [Build from source](BUILD.md) · [Community license](LICENSE.md)
+
+| If you want to… | Start here |
+| --- | --- |
+| Trim pauses and retakes from a long recording | [Quick Cut](#quick-cut) |
+| Keep the video playing while you mute a mic mistake | [Audio track setup](#which-audio-tracks-should-i-choose) |
+| Add replays, images and music | [Advanced](#advanced) |
+| Keep every frame of a replay across a cut | [Conform](#conform) |
 
 ## Quick Cut
 
-![Quick Cut showing the edit list, microphone, protected source audio and excluded combined mix](review.png)
+![Quick Cut showing the edit list, microphone, protected source audio and excluded combined mix](assets/review.png)
 
 *This 18-second recording plays for 14.5 seconds after two cuts. The blue section mutes the microphone while the other audio keeps playing.*
 
@@ -45,9 +50,9 @@ These choices depend on what’s recorded on each track. If your mic and the sou
 
 ## Advanced
 
-![Advanced mode with a badge above a replay, fade handles, clip audio, three Main tracks and music](layers.png)
+![Advanced mode with a badge above a replay, fade handles, clip audio, three Main tracks and music](assets/layers.png)
 
-*The badge and replay sit above Main. The white triangles on the replay control its fades. Music has its own lane at the bottom.*
+*The fox badge and replay sit on separate tracks above Main. Drag the white triangles on the replay to adjust its fades. Music runs along the bottom.*
 
 Choose **Manual editing** to start with ordinary clips, or use **Analyze for Main** to turn a recording into the project’s main timeline. **Analyze Clip** lets you review a supplementary clip separately.
 
@@ -55,12 +60,12 @@ Choose **Manual editing** to start with ordinary clips, or use **Analyze for Mai
 
 Imagine you add an eight-second replay starting at **0:02**. Main skips from **0:05 to 0:08**. Without Conform, playback jumps three seconds into the replay too.
 
-Select the replay and click **Conform**. Its clock pauses during the skipped section and resumes on the next frame when Main continues.
+Select the replay and click **Conform** above the timeline. Compare the timers below at the same playhead position, **0:08.5** on Main. The replay clock pauses during the skipped section and resumes on the next frame when Main continues.
 
 | Before Conform | After Conform |
 | --- | --- |
-| ![At 8.5 seconds on Main, the replay timer reads 6.5 seconds](beforeConform.png) | ![At the same position, the conformed replay timer reads 3.5 seconds](afterConform.png) |
-| The replay ends at **0:10**. Viewers miss three seconds. | The replay ends at **0:13**. Viewers see all eight seconds. |
+| ![At 8.5 seconds on Main, the replay timer reads 6.5 seconds](assets/beforeConform.png) | ![At the same position, the conformed replay timer reads 3.5 seconds](assets/afterConform.png) |
+| The timer reads **6.5 s**. The replay ends at **0:10**. Viewers miss three seconds. | The timer reads **3.5 s**. The replay ends at **0:13**. Viewers see all eight seconds. |
 
 Use Conform for a replay, a timed image or an animation that should play through uninterrupted. Leave it off when an overlay needs to follow the original recording’s clock. Music conforms by default.
 
@@ -77,6 +82,8 @@ Use Conform for a replay, a timed image or an animation that should play through
 | Change the framing | Open **Project settings** for landscape, portrait or square output. Lower preview resolution or frame rate for smoother editing without changing export quality. |
 
 ## Installation
+
+If the Releases page is empty, the public installer is still pending. You can [build the beta from source](BUILD.md).
 
 1. Open [official releases](https://github.com/kollsepta/kollcut/releases) and choose the beta ZIP attached to the release. GitHub’s automatic source archives contain the repository files.
 2. Extract the **entire ZIP** into a writable folder. Keep the **Runtime** folder beside **KollCut.exe**.
