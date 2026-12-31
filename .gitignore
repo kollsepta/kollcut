@@ -1,0 +1,15 @@
+*.exe
+*.dll
+*.pdb
+*.zip
+*.kollcut
+bin/
+obj/
+Distribution/worker/
+Distribution/unsigned*/
+*.mp4
+*.wav
+*.mp3
+*.log
+.vs/
+Distribution/stage/LICENSE.md

@@ -134,6 +134,7 @@ Open **Help → Keyboard shortcuts** for more.
 
 Current priorities are reliable project recovery, smoother playback on long recordings, and wider hardware and Wine testing. Feedback from real editing sessions will help set the order.
 
-The beta is free to use. This repository hosts downloads, documentation and feedback. The editor’s source code is private during beta, with an open-source release planned for 1.0.
+The beta is free to use. This repository hosts downloads, documentation and feedback. KollCut is **semi-open source** (source-available under the [KollCut Community License](LICENSE.md)). You can earn money editing videos, modify the code and share free, clearly labeled community builds with their source. Selling the software or passing a fork off as official is prohibited. See [BUILD.md](BUILD.md) to build your own copy. Official releases are maintained by Kollsepta.
 
 If KollCut saved you an evening of editing, you can [support development on Ko-fi](https://ko-fi.com/kollsepta).
+
