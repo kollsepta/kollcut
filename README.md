@@ -1,10 +1,11 @@
 <div align="center">
+  <a href="https://github.com/kollsepta/kollcut/releases/download/v1.5.11-beta/KollCut-Beta-1.5.11-Windows-x64.zip"><img width="350" alt="Download KollCut for Windows (64-bit ZIP)" src="https://img.shields.io/badge/Download%20KollCut-Windows%20x64-68E3C0?style=for-the-badge&amp;labelColor=252629"></a>
+  <p><strong><a href="https://github.com/kollsepta/kollcut/releases/download/v1.5.11-beta/KollCut-Beta-1.5.11-Windows-x64.zip">Download Beta 1.5.11 (ZIP)</a></strong> · <a href="#installation">How to install</a></p>
   <img src="assets/film-eater.png" width="136" alt="Film Eater, the KollCut fox biting a strip of film">
   <h1>KollCut</h1>
   <p><strong>Cut the retakes. Keep the reaction.</strong></p>
   <p>Free video editing for commentary, reactions and stream highlights.</p>
   <p>
-    <a href="https://github.com/kollsepta/kollcut/releases"><img alt="View beta releases" src="https://img.shields.io/badge/View%20releases-68E3C0?style=for-the-badge&amp;labelColor=252629"></a>
     <a href="https://github.com/kollsepta/kollcut/issues"><img alt="Report an issue" src="https://img.shields.io/badge/Report%20an%20issue-43464B?style=for-the-badge"></a>
     <a href="https://ko-fi.com/kollsepta"><img alt="Support KollCut on Ko-fi" src="https://img.shields.io/badge/Support%20on%20Ko--fi-E84855?style=for-the-badge"></a>
   </p>
@@ -15,7 +16,7 @@ I built KollCut for the moment you realize the line you cut half an hour ago was
 
 — [Kollsepta](https://www.youtube.com/@kollsepta)
 
-**Beta 1.5.11** · [Check for a download](https://github.com/kollsepta/kollcut/releases) · [Build from source](BUILD.md) · [Community license](LICENSE.md)
+**Beta 1.5.11** · [Release notes and checksums](https://github.com/kollsepta/kollcut/releases) · [Build from source](BUILD.md) · [Community license](LICENSE.md)
 
 | If you want to… | Start here |
 | --- | --- |
@@ -83,9 +84,7 @@ Use Conform for a replay, a timed image or an animation that should play through
 
 ## Installation
 
-If the Releases page is empty, the public installer is still pending. You can [build the beta from source](BUILD.md).
-
-1. Open [official releases](https://github.com/kollsepta/kollcut/releases) and choose the beta ZIP attached to the release. GitHub’s automatic source archives contain the repository files.
+1. [Download KollCut Beta 1.5.11 for Windows (64-bit ZIP)](https://github.com/kollsepta/kollcut/releases/download/v1.5.11-beta/KollCut-Beta-1.5.11-Windows-x64.zip). GitHub’s green **Code** button downloads the source code instead.
 2. Extract the **entire ZIP** into a writable folder. Keep the **Runtime** folder beside **KollCut.exe**.
 3. Open **KollCut.exe** and choose **Download and open**. Allow about **1.5 GB** of downloads and **3 GB** of free space for setup, plus room for your projects and exports.
 4. Setup checks the downloaded components against their expected SHA-256 hashes. If a download stops, reopen the launcher to retry.
@@ -97,10 +96,10 @@ Editing and speech recognition run locally. The package lists download sources i
 <details>
 <summary>How to check a ZIP on Windows</summary>
 
-Open PowerShell in the download folder. Replace the example filename with the exact name of the ZIP you downloaded.
+Open PowerShell in the download folder. Compare the result with the SHA-256 in the [release notes](https://github.com/kollsepta/kollcut/releases/tag/v1.5.11-beta).
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 ".\KollCut.zip"
+Get-FileHash -Algorithm SHA256 ".\KollCut-Beta-1.5.11-Windows-x64.zip"
 ~~~
 
 Compare the full hash with the one published for that exact version.
