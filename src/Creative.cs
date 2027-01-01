@@ -38,7 +38,7 @@ public partial class Placement {
  public int Opacity=100,FadeIn,FadeOut,KeyColor=0x00ff00,Tolerance=22,Softness=8;
  public bool Key,PitchShift;
  public double Speed=1;
- internal bool Styled{get{return Opacity!=100||Key||FadeIn>0||FadeOut>0||Motion.Length!=0;}}
+ internal bool Styled{get{return HasLook||Opacity!=100||Key||FadeIn>0||FadeOut>0||Motion.Length!=0;}}
  internal int PlayMs(int raw){return (int)Math.Round(raw/Speed);}
  internal int SourceMs(int time){return (int)Math.Round(time*Speed);}
  internal int Local(int at){return Math.Min(Length,Elapsed(at));}
@@ -64,6 +64,7 @@ public partial class Placement {
   Motion=old.Motion.Select(k=>new Pose{Time=adjust(k.Time),X=k.X,Y=k.Y,W=k.W,H=k.H}).GroupBy(k=>k.Time).Select(g=>g.Last()).ToArray();
  }
  internal void ValidateStyle(){
+  ValidateLook();
   if(Motion==null)Motion=new Pose[0];
   if(!(Speed>=.25&&Speed<=4)||Opacity<0||Opacity>100||Tolerance<1||Tolerance>100||Softness<0||Softness>100||FadeIn<0||FadeOut<0||Motion.Length>128||
    Motion.Any(k=>k==null||k.Time<0||!(k.W>0&&k.W<=10&&k.H>0&&k.H<=10&&Math.Abs(k.X)<1000&&Math.Abs(k.Y)<1000))||
@@ -119,7 +120,7 @@ public partial class Engine {
  string RepeatImage(int remaining){
   return "loop=loop=-1:size=1:start=0,settb=AVTB,setpts=round(N/("+Number(Video.Fps)+"*TB)),trim=duration="+Sec(Math.Max(1,remaining))+",";
  }
- string VisualFilter(Placement p,int from,bool still,out string x,out string y){
+ string VisualFilter(Placement p,int from,bool still,out string x,out string y,int inputId){
   int w=Video.CanvasW,h=Video.CanvasH,local=p.Local(from);
   string f=p.Speed==1?"":"settb=AVTB,setpts=(PTS-STARTPTS)/"+Number(p.Speed)+",";
   if(p.Key)f+="format=rgba,colorkey=0x"+(p.KeyColor&0xffffff).ToString("X6")+":"+Number(p.Tolerance*.01)+":"+Number(p.Softness*.01)+",";
@@ -144,6 +145,7 @@ public partial class Engine {
    x=Curve(p.Motion,k=>w*(k.X+p.Left*k.W),clock);
    y=Curve(p.Motion,k=>h*(k.Y+p.Top*k.H),clock);
   }
+  f+=previewEffects&&!still&&p.Motion.Length==0?p.PreviewCorners(inputId):p.RoundFilter();
   double alpha=p.Opacity*.01;
   if(still){
    if(p.FadeIn>0)alpha*=Math.Min(1,local/(double)p.FadeIn);

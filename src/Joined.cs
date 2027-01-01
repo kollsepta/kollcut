@@ -46,26 +46,11 @@ partial class Studio {
   var canvas=new Movie{Path=basis.File,Width=movie.CanvasW,Height=movie.CanvasH,Fps=movie.Fps,Duration=length,
     Roles=new[]{Role.Follow},Names=new[]{"Clip mix"}};
   var anchor=new SavedSource{File=basis.File,Media=canvas,Name="Canvas",Stamp=File.GetLastWriteTimeUtc(basis.File).Ticks,Mutes=new int[0],Resumed=new int[0]};
-  var captions=new List<CaptionTrack>();
-  foreach(var p in items){
-   if(p.Review==null||p.Review.SavedCaptions==null)continue;
-   foreach(var lane in p.Review.SavedCaptions.Where(t=>t.Enabled&&p.Tracks.Contains(t.Track))){
-    var copy=json.Deserialize<CaptionTrack>(json.Serialize(lane));copy.Track=0;
-    Func<int,int> map=ms=>p.At+Math.Max(0,Math.Min(p.Length,p.PlayMs(p.Review.Map.Display(ms))-p.Offset));
-    foreach(var c in copy.Cues){
-     c.A=map(c.A);c.B=map(c.B);
-     if(c.Parts!=null){
-      foreach(var w in c.Parts){w.A=map(w.A);w.B=map(w.B);}
-      c.Parts=c.Parts.Where(w=>w.B>w.A).ToArray();
-     }
-    }
-    copy.Cues.RemoveAll(c=>c.A>=c.B);
-    if(copy.Cues.Count>0)captions.Add(copy);
-   }
-  }
-  var data=new Session{Files=new[]{anchor}.Concat(sources.Select(SaveAsset)).ToArray(),Main=0,Base=new Placement{Length=length},
+  // New bundles keep subtitles on the original layers. Older bundles already
+  // have editable, flattened captions and must not draw those tracks twice.
+  var data=new Session{LocalClipCaptions=true,Files=new[]{anchor}.Concat(sources.Select(SaveAsset)).ToArray(),Main=0,Base=new Placement{Length=length},
    Items=items,Owners=selected.Select(p=>1+sources.IndexOf(p.Item)).ToArray(),Advanced=true,ManualEditing=true,AutoRows=true,
-   VisualCount=1+items.Max(p=>p.LaneIndex),AudioLanes=1+items.Max(p=>p.AudioLane),Cuts=new Cut[0],Captions=captions.ToArray(),
+   VisualCount=1+items.Max(p=>p.LaneIndex),AudioLanes=1+items.Max(p=>p.AudioLane),Cuts=new Cut[0],Captions=new CaptionTrack[0],
    Db=(int)threshold.Value,Gap=(int)gap.Value,Keep=(int)pause.Value,Mode=mode.SelectedIndex,Detect=speech.Checked,Script=script.Text};
   return json.Deserialize<Session>(json.Serialize(data));
  }
@@ -87,7 +72,7 @@ partial class Studio {
   for(int n=0;n<pieces.Count;n++){pieces[n].Item=input[data.Owners[n]];pieces[n].Reflow(new List<int[]>());}
   Directory.CreateDirectory(BundleFolder);
   string dest=Path.Combine(BundleFolder,Guid.NewGuid().ToString("N")+".mkv");
-  using(var render=new Engine{Video=record.Media,ManualLoad=true,duration=length,StackOrder=input,Layers=pieces,
+  using(var render=new Engine{Video=record.Media,BundleCaptions=!data.LocalClipCaptions,ManualLoad=true,duration=length,StackOrder=input,Layers=pieces,
    Captions=(data.Captions??new CaptionTrack[0]).ToList(),Extras=(data.Extras??new Addition[0]).ToList(),
    SongFx=data.SongFx??new AudioCurve[0],MusicMuted=data.MusicMuted??new bool[0],MusicGains=data.MusicGains??new int[0]}){
    Stop();busy=true;Enable();BeginJob(render,"Building editable clip");
@@ -103,7 +88,7 @@ partial class Studio {
  static Bitmap BundleStill(Engine e,int ms){
   var layers=e.VisibleLayers(ms,ms+1);
   string graph=e.Scene(layers,ms,true)+"scale=640:-2[picture]";
-  using(var proc=PipeReader("-i \""+e.Video.Path+"\""+Engine.LayerInputs(layers,ms)+" -filter_complex \""+graph+"\" -map [picture] -an -frames:v 1 -vcodec png -f image2pipe pipe:1"))
+  using(var proc=PipeReader("-i \""+e.Video.Path+"\""+Engine.LayerInputs(layers,ms)+" -filter_complex \""+graph+"\" -map [picture] -an -frames:v 1 -vcodec png -f image2pipe pipe:1",e.SceneDirectory))
   using(var file=new MemoryStream()){
    proc.StandardOutput.BaseStream.CopyTo(file);file.Position=0;
    using(var bmp=new Bitmap(file))return new Bitmap(bmp);
@@ -155,6 +140,7 @@ partial class Studio {
    }catch(Exception ex){Error(ex);}
   },true);
   leaveBundle=Btn("Cancel",240,144,106,delegate{DialogResult=DialogResult.Cancel;});
+  ((ActionButton)applyBundle).OnTile=((ActionButton)leaveBundle).OnTile=true;
   Shown+=async delegate{
    try{await OpenSession(json.Deserialize<Session>(json.Serialize(data)));Arrange();}
    catch(Exception ex){Error(ex);DialogResult=DialogResult.Cancel;}

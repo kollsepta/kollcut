@@ -52,7 +52,7 @@ public partial class Engine : IDisposable {
  Stage("Preparing speech",duration);
  Run("ffmpeg.exe","-v error -f s16le -ar 48000 -ac 1 -i source.pcm -ar 16000 -f s16le speech.pcm");
  var pcm=Path.Combine(dir,"speech.pcm");
- string key=path+"|"+File.GetLastWriteTimeUtc(path).Ticks+"|"+track+"|"+String.Join(",",Deleted.SelectMany(r=>r));
+ string key=SpeechLanguage+"|"+path+"|"+File.GetLastWriteTimeUtc(path).Ticks+"|"+track+"|"+String.Join(",",Deleted.SelectMany(r=>r));
  AnalysisCache hit;
  if(!Cache.TryGetValue(key,out hit))Cache[key]=hit=new AnalysisCache();
  Stage("Timing words and classifying sounds");
@@ -60,24 +60,24 @@ public partial class Engine : IDisposable {
  var scoreTask=AnalysisMode==0||NoSounds||hit.Scores!=null?null:System.Threading.Tasks.Task.Run(()=>Scores(pcm));
  SpeechWord[] refined;
  try{
-  if(hit.Heard==null)hit.Heard=Sounds.Listen(pcm,Report);
+  if(hit.Heard==null)hit.Heard=SpeechLanguage=="en"?Sounds.Listen(pcm,Report):new List<Heard>();
   if(!NoSounds&&hit.Scores==null&&AnalysisMode!=2){
    hit.Scores=scoreTask==null?Scores(pcm):scoreTask.GetAwaiter().GetResult();
    if(Job!=null)Job.Sound=-1;
   }
   if(hit.Model==ModelName+UseVulkan)Stage("Reusing recognized words");
-  refined=Timings[Math.Max(0,track)]=hit.Model==ModelName+UseVulkan?hit.Words:RefineOnsets(pcm,DecodeEnglish(pcm,hit.Heard).ToArray());
+  refined=Timings[Math.Max(0,track)]=hit.Model==ModelName+UseVulkan?hit.Words:RefineOnsets(pcm,DecodeEnglish(pcm,hit.Heard,SpeechLanguage).ToArray());
   if(RecognitionWarning==""){hit.Model=ModelName+UseVulkan;hit.Words=refined;}
  }finally{
   try{if(scoreTask!=null)hit.Scores=scoreTask.GetAwaiter().GetResult();}
   finally{if(Job!=null)Job.Sound=-1;}
  }
- var heard=hit.Heard;
+ var heard=SpeechLanguage=="en"?hit.Heard:refined.Select(w=>new Heard{word=w.Text,start=w.A/1000.0,end=w.B/1000.0,conf=1}).ToList();
  Stage("Matching retakes");
  var words=heard.Select(w=>new Word{text=w.word,offsets=new Dictionary<string,int>{{"from",(int)Math.Round(w.start*1000)},{"to",(int)Math.Round(w.end*1000)}}}).ToArray();
- var corrected=Spell(refined,script);
+ var corrected=LocalSpell(refined,script,SpeechLanguage);
  if(!NoRetakes){
-  MatchTakes(words,script);
+  MatchTakes(words,script);LanguageFillers(corrected);
   var acoustic=cuts;cuts=new List<Cut>();
   MatchTakes(corrected.Select(w=>new Word{text=w.Text,offsets=new Dictionary<string,int>{{"from",w.A},{"to",w.B}}}).ToArray(),script);
   foreach(var c in cuts)if(c.B-c.A>1200&&!acoustic.Any(a=>a.A<c.B&&a.B>c.A))acoustic.Add(c);
@@ -106,7 +106,7 @@ public partial class Engine : IDisposable {
  foreach(var c in cuts){c.Certain=c.Use;c.Use=always||c.Certain;}
  RestoreCoordinates(Math.Max(track,0));
  }
- static string Norm(string s){return Regex.Replace(s.ToLowerInvariant(),"[^a-z0-9]","");}
+ static string Norm(string s){return Regex.Replace(s.ToLowerInvariant(),@"[^\p{L}\p{M}\p{Nd}]","");}
  int Quiet(int ms){int best=ms;double score=100;
  for(int j=Math.Max(0,ms/10-16);j<Math.Min(levels.Count,ms/10+6);j++){
  double v=levels[j]+Math.Abs(j*10-ms)*.13;if(v<score){best=j*10;score=v;}}

@@ -1,4 +1,4 @@
-﻿KollCut Beta 1.5.11   /   Windows x64 unsigned test candidate by Kollsepta
+KollCut Beta 1.7.1   /   Windows x64 unsigned beta by Kollsepta
 
 1. Extract the whole ZIP to a new folder you can write to, such as Documents\KollCut Test.
 2. Open KollCut.exe. Choose Download and open. Leave the Runtime folder in place.
@@ -7,9 +7,9 @@
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the current Microsoft Visual C++ x64 runtime. If a runtime is missing, use the Microsoft installer at https://aka.ms/vs/17/release/vc_redist.x64.exe
 The build is unsigned. Check the source of the ZIP before opening it. No administrator access is required by KollCut.
 
-Setup downloads media tools and speech models directly from the publishers listed in Components.txt and verifies SHA-256 checksums. On failure, reopen KollCut.exe to retry. Completed components are reused. To verify again, close the editor and remove only Runtime\.installed-1511 before reopening. Editing and speech recognition run locally.
+Setup downloads media tools and speech models directly from the publishers listed in Components.txt and verifies SHA-256 checksums. On failure, reopen KollCut.exe to retry. Completed components are reused. To verify again, close the editor and remove only Runtime\.installed-171 before reopening. Editing and speech recognition run locally.
 
-This is a test build. Keep original media and separate copies of your projects. Settings and recovery files are stored under your Windows account and can be shared across KollCut versions. Send feedback with steps to reproduce problems. Check screenshots and projects for private information before sharing them.
+This is a beta build. Keep original media and separate copies of your projects. Settings and recovery files are stored under your Windows account and can be shared across KollCut versions. Send feedback with steps to reproduce problems. Check screenshots and projects for private information before sharing them.
 
 Share only the original ZIP. The installed folder includes separately downloaded third-party software with its own licenses.
 

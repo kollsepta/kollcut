@@ -11,22 +11,28 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 class Setup:Form{
  static readonly string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Runtime");
- static readonly string app=Path.Combine(root,"KollCut Beta 1.5.11.exe");
- static readonly string done=Path.Combine(root,".installed-1511");
+ static readonly string app=Path.Combine(root,"KollCut Beta 1.7.1.exe");
+ static readonly string done=Path.Combine(root,".installed-171");
  static string[][] manifest;
  Label label=new Label{Left=22,Top=55,Width=465,Height=70};
  ProgressBar bar=new ProgressBar{Left=22,Top=126,Width=456,Height=10};
  Button go=new Button{Text="Download and open",Left=290,Top=160,Width=188,Height=35};
  Button stop=new Button{Text="Cancel",Left=22,Top=160,Width=105,Height=35};
  volatile bool running,cancel;
+ readonly Lingua settings=Lingua.Load();
+ readonly CheckedListBox languages=new CheckedListBox{Left=22,Top=188,Width=456,Height=164,CheckOnClick=true,MultiColumn=true,ColumnWidth=144,BackColor=Color.FromArgb(42,44,47),ForeColor=Color.White,BorderStyle=BorderStyle.None};
  public Setup(){
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   Text="KollCut   /   First launch";StartPosition=FormStartPosition.CenterScreen;
   ClientSize=new Size(500,215);BackColor=Color.FromArgb(32,34,37);ForeColor=Color.White;
   FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font("Segoe UI",10);
   go.BackColor=Color.Turquoise;go.ForeColor=Color.Black;stop.BackColor=Color.FromArgb(55,57,60);
-  Controls.AddRange(new Control[]{new Label{Text="KollCut    /    Beta 1.5.11",Left=22,Top=15,Width=440,Height=32,Font=new Font("Segoe UI",14,FontStyle.Bold)},label,bar,go,stop});
-  label.Text="Download about 1.5 GB of media tools and speech models from their publishers. Allow 3 GB of free space. Editing runs locally. See START HERE.txt for details.";
+  Controls.AddRange(new Control[]{new Label{Text="KollCut    /    Beta 1.7.1",Left=22,Top=15,Width=440,Height=32,Font=new Font("Segoe UI",14,FontStyle.Bold)},label,bar,go,stop});
+  label.Text="Download about 1.5 GB of media tools and speech models from their publishers. Allow 3 GB of free space. Languages share a single multilingual model. Editing runs locally.";
+  ClientSize=new Size(500,418);go.Top=stop.Top=366;
+  Controls.Add(new Label{Left=22,Top=148,Width=456,Height=39,Text="Speech and subtitles   ·   Check all the languages you use. Change these later in Settings → Languages."});
+  foreach(string key in Lingua.Codes.Skip(1))languages.Items.Add(Lingua.Name(key),settings.Enabled.Contains(key));
+  Controls.Add(languages);
   go.Click+=Start;stop.Click+=delegate{Close();};
   FormClosing+=delegate(object s,FormClosingEventArgs e){if(running){cancel=true;e.Cancel=true;label.Text="Stopping setup...";}};
  }
@@ -40,7 +46,7 @@ class Setup:Form{
   BeginInvoke((Action)delegate{if(!cancel){label.Text=text;bar.Value=Math.Min(100,percent);}});
  }
  void Download(string url,string dest,string title,int i,int count){
-  var req=(HttpWebRequest)WebRequest.Create(url);req.UserAgent="KollCut-Setup/1.5.11";req.Timeout=30000;req.ReadWriteTimeout=30000;
+  var req=(HttpWebRequest)WebRequest.Create(url);req.UserAgent="KollCut-Setup/1.7.1";req.Timeout=30000;req.ReadWriteTimeout=30000;
   using(var res=req.GetResponse()){
    if(res.ResponseUri.Scheme!="https")throw new IOException("HTTPS required.");
    using(var input=res.GetResponseStream())using(var output=new FileStream(dest,FileMode.CreateNew,FileAccess.Write)){
@@ -83,14 +89,17 @@ class Setup:Form{
    catch(Exception e){throw new IOException(g[1]+" — "+e.Message);}
    finally{File.Delete(tmp);}
   }
-  File.WriteAllText(done,"1511");
+  File.WriteAllText(done,"171");
  }
  static void Launch(){Process.Start(new ProcessStartInfo(app){WorkingDirectory=root,UseShellExecute=false});}
  async void Start(object sender,EventArgs args){
-  running=true;go.Enabled=false;
-  try{await Task.Run((Action)Install);running=false;Launch();Close();}
+  if(languages.CheckedIndices.Count==0){label.Text="Select at least one language.";return;}
+  settings.Enabled=languages.CheckedIndices.Cast<int>().Select(i=>Lingua.Codes[i+1]).ToArray();
+  settings.Preferred=settings.DefaultCode();
+  running=true;languages.Enabled=go.Enabled=false;
+  try{await Task.Run((Action)Install);settings.Save();running=false;Launch();Close();}
   catch(OperationCanceledException){running=false;Close();}
-  catch(Exception e){running=false;cancel=false;label.Text=e.Message;go.Text="Retry";go.Enabled=true;}
+  catch(Exception e){running=false;cancel=false;label.Text=e.Message;go.Text="Retry";languages.Enabled=go.Enabled=true;}
  }
  [STAThread]static void Main(string[] args){
   Application.EnableVisualStyles();
@@ -103,5 +112,3 @@ class Setup:Form{
   }catch(Exception e){MessageBox.Show(e.Message,"KollCut setup");}
  }
 }
-
-

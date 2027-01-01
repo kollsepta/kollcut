@@ -1,10 +1,10 @@
-# Building KollCut Beta 1.5.11
+# Building KollCut Beta 1.7.1
 
 Use PowerShell on x64 Windows with .NET Framework 4.8 and the .NET 10 SDK. Run from the repository root.
 
 ~~~powershell
 .\build.ps1 -BuildOnly -PublicBuild
-dotnet publish GpuWorker/Worker.csproj -c Release -r win-x64 --self-contained true -o Distribution/worker
+dotnet publish GpuWorker/Worker.csproj -c Release -r win-x64 --self-contained true -p:DebugType=None -o Distribution/worker
 .\Distribution\build.ps1
 .\Distribution\pack.ps1 -PackageOnly
 ~~~

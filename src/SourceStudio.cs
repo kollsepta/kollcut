@@ -20,12 +20,24 @@ public sealed class SourceReview {
  public int Start,End,Db,Gap,Keep,Mode;
  public bool Speech,NoSilence,NoSounds,NoRetakes;
  public Movie Settings;
+ // Cached in media time. Moving or retiming a placement never changes the review.
+ internal Dictionary<int,CaptionCue[][]> Runs;
  internal EditClock map;
  internal EditClock Map {get{return map??(map=new EditClock(Gaps.ToList()));}}
 }
 public partial class Placement {
  public SourceReview Review;
  public int[] RemovedAudio=new int[0];
+ internal IEnumerable<CaptionCue[]> ClipCaptions(){
+  var r=Review;
+  if(r==null||r.SavedCaptions==null||r.SavedCaptions.Length==0||VideoRemoved)yield break;
+  if(r.Runs==null)r.Runs=r.SavedCaptions.GroupBy(t=>t.Track).ToDictionary(g=>g.Key,
+   g=>Engine.CaptionRuns(r.Settings,g,r.Gaps.ToList(),r.Decisions,r.Muted,false).ToArray());
+  foreach(int i in Tracks){
+   CaptionCue[][] lanes;
+   if(HasStream(i)&&r.Runs.TryGetValue(i,out lanes))foreach(var lane in lanes)yield return lane;
+  }
+ }
  internal int Available {get{return PlayMs(Review==null?Item.Media.Duration:Review.Map.Display(Review.End));}}
  internal int MediaAt(int elapsed,bool right=true){
   int value=SourceMs(Offset+elapsed);
@@ -47,7 +59,8 @@ partial class Studio {
   if(inBundle){BundleLayout();return;}
   if(!sourceOnly)return;
   if(main!=null)source.Text="Clip   ·   "+main.Name+"    /    "+System.IO.Path.GetFileName(main.File);
-  workspaceMode.Visible=fileMenu.Visible=load.Visible=export.Visible=subtitleButton.Visible=preferences.Visible=songs.Visible=false;
+  workspaceMode.Visible=fileMenu.Visible=load.Visible=export.Visible=preferences.Visible=songs.Visible=false;
+  subtitleButton.Visible=true;subtitleButton.Enabled=!busy&&engine!=null&&movie!=null&&movie.Roles.Length>0;
   overrideCuts.Visible=heading.Visible=analyze.Visible=clipScan.Visible=speech.Visible=mode.Visible=threshold.Visible=gap.Visible=pause.Visible=false;
   foreach(var label in titles)label.Visible=false;
   helpMenu.Visible=tracksButton.Visible=check.Visible=false;
@@ -58,8 +71,9 @@ partial class Studio {
   applySource.SetBounds(17,52,side-138,38);
   leaveSource.SetBounds(side-114,52,97,38);
   clipHint.SetBounds(18,96,side-36,24);
-  review.Text="Review clip cuts";review.SetBounds(15,139,side-30,25);
-  PlaceReview(15,163,side-30,ClientSize.Height-layoutDepth-217);
+  review.Text="Review clip cuts";review.SetBounds(15,141,side-30,28);
+  int listTop=review.Bottom+6;
+  PlaceReview(15,listTop,side-30,ClientSize.Height-layoutDepth-listTop-54);
   applySource.Enabled=!busy&&engine!=null;leaveSource.Enabled=!busy;
  }
  void EditSource(Placement p,bool analyzeAgain=false){
@@ -95,6 +109,9 @@ partial class Studio {
   clipHint=Caption("Checked sections will be skipped in this clip.",0,0,320,9,dim);clipHint.BackColor=Surface.Tile;
   applySource=Btn("Apply clip edits and return",0,0,140,delegate{AcceptSource();},true);
   leaveSource=Btn("Cancel",0,0,98,delegate{if(!busy)DialogResult=DialogResult.Cancel;});
+  ((ActionButton)applySource).OnTile=((ActionButton)leaveSource).OnTile=true;
+  var tab=(ActionButton)subtitleButton;
+  tab.Menu=false;tab.OnTile=true;tab.Glyph="";tab.BackColor=panel;tab.ForeColor=Color.White;
   sourceOnly=true;AllowDrop=false;StartPosition=FormStartPosition.CenterParent;
   ClientSize=new Size(Math.Min(parent.ClientSize.Width,1180),Math.Min(parent.ClientSize.Height,790));Text="Clip review   ·   "+p.Item.Name;
   assets.Add(item);active=item;BindMedia(item);SetAdvanced(false);Arrange();
@@ -127,6 +144,12 @@ partial class Studio {
     draft.transcript=old.Transcript??"";
     if(old.Words!=null)foreach(int i in item.Media.Tracks)if(i<old.Words.Length&&old.Words[i]!=null)draft.Words[i]=old.Words[i];
    }
+   if(priorReview!=null){
+    if(priorReview.SavedCaptions!=null)
+     draft.Captions=json.Deserialize<List<CaptionTrack>>(json.Serialize(priorReview.SavedCaptions));
+    if(old!=null&&old.SavedTimes!=null)foreach(int i in item.Media.Tracks)
+     if(i<old.SavedTimes.Length&&old.SavedTimes[i]!=null)draft.Timings[i]=old.SavedTimes[i].Select(w=>w.Copy()).ToArray();
+   }
    if(keepClipChoices&&priorReview!=null)PreserveDecisions(priorReview.Decisions.Where(c=>c.B>reviewStart&&c.A<reviewEnd).Select(c=>c.Fragment(Math.Max(c.A,reviewStart),Math.Min(c.B,reviewEnd))),draft);
    draft.SplitAcrossDeletions();UseMain(item,draft);engine.BaseFrame.Gain=sourceGains;engine.BaseFrame.Curves=sourceCurves;
    if((old!=null||keepClipChoices)&&priorReview!=null)splits.UnionWith(priorReview.Marks.Where(n=>n>reviewStart&&n<reviewEnd));
@@ -147,7 +170,7 @@ partial class Studio {
   DialogResult=DialogResult.OK;
  }
  SourceReview SnapshotReview(int reviewStart,int reviewEnd,List<int[]> merged){
-  return new SourceReview{Hidden=engine.Deleted.ToArray(),SavedTimes=priorReview==null?null:priorReview.SavedTimes,SavedCaptions=priorReview==null?null:priorReview.SavedCaptions,Words=movie.Tracks.Select(i=>engine.Words.ContainsKey(i)?engine.Words[i]:null).ToArray(),Fast=Engine.FastEnglish,Transcript=engine.transcript,Levels=engine.BaseFrame.Gain.ToArray(),Curves=engine.BaseFrame.Curves,Start=reviewStart,End=reviewEnd,Decisions=engine.cuts.ToArray(),Gaps=merged.ToArray(),Marks=splits.ToArray(),Muted=main.Mutes.ToArray(),Settings=movie.SaveSettings(),Mode=mode.SelectedIndex,Db=(int)threshold.Value,Gap=(int)gap.Value,Keep=(int)pause.Value,Speech=speech.Checked,NoSilence=noSilence,NoSounds=noSounds,NoRetakes=noRetakes};
+  return new SourceReview{Hidden=engine.Deleted.ToArray(),SavedTimes=movie.Tracks.Select(i=>engine.Timings.ContainsKey(i)?engine.Timings[i]:null).ToArray(),SavedCaptions=engine.Captions.ToArray(),Words=movie.Tracks.Select(i=>engine.Words.ContainsKey(i)?engine.Words[i]:null).ToArray(),Fast=Engine.FastEnglish,Transcript=engine.transcript,Levels=engine.BaseFrame.Gain.ToArray(),Curves=engine.BaseFrame.Curves,Start=reviewStart,End=reviewEnd,Decisions=engine.cuts.ToArray(),Gaps=merged.ToArray(),Marks=splits.ToArray(),Muted=main.Mutes.ToArray(),Settings=movie.SaveSettings(),Mode=mode.SelectedIndex,Db=(int)threshold.Value,Gap=(int)gap.Value,Keep=(int)pause.Value,Speech=speech.Checked,NoSilence=noSilence,NoSounds=noSounds,NoRetakes=noRetakes};
  }
  void ExtractRange(int start,int end){
   if(busy||engine==null||movie==null)return;

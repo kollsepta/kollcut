@@ -20,7 +20,7 @@ internal static class Compatibility {
   if(!Portable&&error==null)return;
   try{lock(gate){
    Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
-   string line=DateTime.UtcNow.ToString("s")+" 1.5.11 "+(Portable?"compat ":"standard ")+step;
+   string line=DateTime.UtcNow.ToString("s")+" 1.7.1 "+(Portable?"compat ":"standard ")+step;
    if(error!=null){
     error=error.GetBaseException();line+=" "+error.GetType().Name+" "+error.HResult.ToString("X8");
     var frames=new StackTrace(error,false).GetFrames();

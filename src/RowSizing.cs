@@ -33,7 +33,13 @@ partial class Studio {
  int MainArea{get{return Math.Max(0,wave.Height-20);}}
  int VisualSize(int lane){int n=lane-visualScroll;return n>=0&&n<upper.Length?upper[n].Size:laneHeight;}
  int VisualBase(int lane){return SumRows(upper)-Before(upper,lane-visualScroll+1);}
- int AudioTop{get{return ManualVideo||rowClip==null||rowClip.VideoRemoved||audioLanes>1||clipRows.Any(r=>r.Items.Length>1||r.Clip!=rowClip)?SumRows(upper):VisualBase(rowClip.LaneIndex)+VisualSize(rowClip.LaneIndex);}}
+ int AudioTop{get{
+  // Hold the audio panel and the lane hit test at their original coordinates until drop.
+  if(ManualVideo||rowClip==null||rowClip.VideoRemoved||audioLanes>1||clipRows.Any(r=>r.Items.Length>1||r.Clip!=rowClip))return SumRows(upper);
+  int lane=rowClip.LaneIndex;
+  if(groupStart!=null&&groupStart.ContainsKey(rowClip))lane=groupStart[rowClip].LaneIndex;
+  else if(sliding==rowClip&&!audioSlide)lane=dragLane;
+  return VisualBase(lane)+VisualSize(lane);}}
  int VisualY(int lane){int y=VisualBase(lane);return y>=AudioTop?y+audioHeight:y;}
  int LaneAt(int y){
   if(y>=AudioTop+audioHeight)y-=audioHeight;else if(y>=AudioTop)y=AudioTop-1;

@@ -175,14 +175,14 @@ partial class Studio {
     var focus=Draft.Copy();var area=Area();
     int w=Math.Max(1,(int)area.Width),h=Math.Max(1,(int)area.Height);
     await Task.Run(delegate{
-     fg=ReadStill(focus.Item,focus.MediaAt(focus.Local(t)),1280,focus,focus.Local(t));
+     fg=ReadStill(focus.Item,focus.MediaAt(focus.Local(t)),1280,focus,focus.Local(t),desk.engine);
      bg=new Bitmap(w,h);
      using(var g=Graphics.FromImage(bg)){
       g.Clear(Color.Black);
       foreach(var p in layers){
        if(closed||id!=version)return;
        int at=p.Local(t);
-       using(var img=ReadStill(p.Item,p.MediaAt(at),1280,p,at))Layer(g,img,BoundsFor(new RectangleF(0,0,w,h),p,p.AtTime(at)),p);
+       using(var img=ReadStill(p.Item,p.MediaAt(at),1280,p,at,desk.engine))Layer(g,img,BoundsFor(new RectangleF(0,0,w,h),p,p.AtTime(at)),p);
       }
      }
     });

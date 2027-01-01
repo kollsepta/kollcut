@@ -16,10 +16,10 @@ public partial class Movie {
  public string[] Names;public Role[] Roles;
  public int Db=-55, Hold=1200;
  public bool Share=true;
- public Movie SaveSettings(){var m=(Movie)MemberwiseClone();m.Roles=Roles.ToArray();return m;}
+ public Movie SaveSettings(){var m=(Movie)MemberwiseClone();m.Roles=Roles.ToArray();m.Languages=Languages==null?null:Languages.ToArray();return m;}
  public void RestoreSettings(Movie m){
   OutputWidth=m.OutputWidth;OutputHeight=m.OutputHeight;OutputRate=m.OutputRate;
-  Roles=m.Roles.ToArray();Mix=m.Mix;Db=m.Db;Hold=m.Hold;Share=m.Share;Lossless=m.Lossless;Amd=m.Amd;AmdHevc=m.AmdHevc;
+  Languages=m.Languages==null?null:m.Languages.ToArray();Roles=m.Roles.ToArray();Mix=m.Mix;Db=m.Db;Hold=m.Hold;Share=m.Share;Lossless=m.Lossless;Amd=m.Amd;AmdHevc=m.AmdHevc;
  }
  public bool Amd,AmdHevc,CanCopy;
  public bool Lossless=true, Mix=true;
@@ -107,7 +107,7 @@ public partial class Engine {
    try{
     part.Deleted=Deleted;part.Cache=Cache;part.ManualLoad=ManualLoad;part.NoSilence=NoSilence;part.NoSounds=NoSounds;part.NoRetakes=NoRetakes;
     part.TrackPrefix="T"+(i+1)+"   ";part.LengthMs=movie.Duration;
-    part.Job=Job;
+    part.Job=Job;part.SpeechLanguage=movie.Language(i);
     part.Analyze(movie.Path,script,db,limit,pause,progress,speech,always,i);
     Lanes[i]=part.levels;trackPeaks[i]=part.peakDb;
     foreach(var c in part.cuts){c.Track=i;proposals.Add(c);}
@@ -219,8 +219,8 @@ public partial class Engine {
   }
   return total;
  }
- public void MovieExport(string dest,bool preview=false,bool audio=false,bool original=false,bool share=false,bool compound=false){
-  RenderDevice="";var m=Video;double fps=m.Fps;
+ public void MovieExport(string dest,bool preview=false,bool audio=false,bool original=false,bool share=false,bool compound=false,Movie output=null){
+  RenderDevice="";var m=output??Video;double fps=m.Fps;
   var edits=cuts.Where(c=>c.Use&&!original).ToList();
   List<int[]> drop,gaps;int total=Timing(original,out drop,out gaps);
   var graph=new List<string>();var maps=new StringBuilder();bool mix=share||m.Mix||preview||audio;

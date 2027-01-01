@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,6 +6,7 @@ using System.Windows.Forms;
 
 partial class Studio {
  sealed class ClipMenuRenderer:ToolStripSystemRenderer {
+  public bool TextOnly;
   static int Symbol(string text){
    string t=text.ToLowerInvariant();
    if(t.StartsWith("✓"))return 7;
@@ -39,7 +40,7 @@ partial class Studio {
   }
   protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e){
    if(e.Item.Selected&&e.Item.Enabled)Surface.Box(e.Graphics,new Rectangle(3,1,Math.Min(e.Item.Width,e.ToolStrip.ClientSize.Width)-6,e.Item.Height-2),Surface.Colors.Menu,5,Color.Empty);
-   ActionButton.DrawTool(e.Graphics,Symbol(e.Item.Text),12,(e.Item.Height-16)/2,e.Item.Enabled?Surface.Accent:Surface.Colors.Dim);
+   if(!TextOnly)ActionButton.DrawTool(e.Graphics,Symbol(e.Item.Text),12,(e.Item.Height-16)/2,e.Item.Enabled?Surface.Accent:Surface.Colors.Dim);
   }
   protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e){
    int x=e.Item.Owner.ClientSize.Width-16,y=e.Item.Height/2;
@@ -52,7 +53,8 @@ partial class Studio {
    var menuItem=e.Item as ToolStripMenuItem;
    string shortcut=menuItem==null?"":menuItem.ShortcutKeyDisplayString;
    bool hint=!String.IsNullOrEmpty(shortcut)&&e.Text==shortcut;
-   var r=new Rectangle(37,0,Math.Max(1,Math.Min(e.Item.Width,e.ToolStrip.ClientSize.Width)-54),e.Item.Height);
+   int inset=TextOnly?13:37;
+   var r=new Rectangle(inset,0,Math.Max(1,Math.Min(e.Item.Width,e.ToolStrip.ClientSize.Width)-inset-17),e.Item.Height);
    var flags=TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
    if(hint)flags|=TextFormatFlags.Right;
    else if(!String.IsNullOrEmpty(shortcut))r.Width-=TextRenderer.MeasureText(shortcut,e.TextFont).Width+10;
@@ -278,6 +280,7 @@ partial class Studio {
   NewMenu();
   if(sourceOnly&&owner==screen||inBundle&&a==main)return;
   if(p!=null&&!p.VideoRemoved&&owner!=tabs&&owner!=audioRows){
+   Option("Visual effects…",delegate{LookDialog(p,true);});
    if(a.Title!=null)Option("Edit text…",delegate{TextDialog(p);});
   }
   if(owner==screen&&p!=null){

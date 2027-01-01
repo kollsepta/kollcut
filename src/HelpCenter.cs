@@ -30,7 +30,13 @@ sealed class HelpCenter:Form {
   Add(0,"02    Choose a workflow","Advanced","Start with Manual editing to arrange clips yourself. Select a video and use Analyze for Main later, or Analyze Clip to edit that clip separately.");
   Add(0,"03    Check your cuts","Review suggestions","All edits shows every decision. Edit Review shows pending suggestions. Click a row to listen with Play Clip. Check the box to apply the edit or right-click a suggestion to keep the original.");
   Add(0,"03    Check your cuts","Listen back","Play skips red sections. Play Original lets you compare the recording. In Source view, select a red Main section and press Delete to restore it.");
+  Add(0,"03    Visual effects","Hide a region","Select Main or a clip in Advanced. Open Visual effects → Blur and pixelate. Draw a box, set start and end in source seconds, then check every frame where the subject moves. Add more regions as needed.");
+  Add(0,"03    Visual effects","Color and corners","Choose Color and corners to adjust one layer. Set a radius up to 50% of its short edge. Apply saves the whole change as one undo step.");
+  Add(0,"03    Visual effects","Freeze and reverse","Choose a range on a clip or Main, then open Visual effects. Freeze captures a still. Reverse adds a replay with optional reversed sound. Original audio keeps playing under the new track.");
+  Add(0,"03    Visual effects","Isolate subject","Select a short section of video. Isolate subject downloads a small model once and processes the frames locally. Move the transparent copy over a different background. Check edges and movement. Keep the generated files in the local KollCut Effects folder with your project.");
   Add(0,"04    Finish the video","Subtitles and music","Open Subtitles to generate and review text by track. Add music in the bottom lane. Right-click a clip to mute background music while it plays.");
+  Add(0,"04    Finish the video","Languages","Enable languages in Settings → Languages. Choose the spoken language in Audio tracks. Auto detect uses Turbo. Translation is an optional local download.");
+  Add(0,"04    Finish the video","Stack subtitles","Generate and correct the original first. Under Subtitles → Languages add a translation or import an SRT using original times. Drag language tabs to reorder them. The leftmost appears on top.");
   Add(0,"04    Finish the video","Save or export","Ctrl+S saves your editable project. Share MP4 creates a video with one stereo mix. Use the File menu for other export options.");
   Add(0,"04    Finish the video","Keep your originals","Project files refer to the recordings, images and music on disk. Keep those files in place so you can reopen the edit.");
   Add(1,"Playback and navigation","Space","Play the edit, pause playback or resume where you stopped.");
@@ -75,7 +81,7 @@ sealed class HelpCenter:Form {
   Add(3,"Read the import log","How to read it","Choose View import log below. Entries run from oldest to newest. Times are UTC. A probe reads file details. Project ready means the recording finished loading.");
   Add(3,"Read the import log","No entries","Standard mode logs import errors. Compatibility mode also logs progress. A sudden shutdown can leave no error entry.");
   Add(3,"Read the import log","Report a problem","Include the app version, operating system, file type and last successful step. Review copied lines for private details before sharing them.");
-  Add(4,"This installation","Application",brand+"    ·    Beta 1.5.11");
+  Add(4,"This installation","Application",brand+"    ·    Beta 1.7.1");
   Add(4,"This installation","Runtime", (Environment.Is64BitProcess?"64-bit":"32-bit")+"    ·    "+(Compatibility.Portable?"Compatibility mode":"Standard mode"));
   Add(4,"This installation","Processing","Speech recognition, timeline editing and export run locally. Preview performance settings are saved on this computer.");
   Add(4,"Your work","Editable project","Use File to save or open a .kollcut project. Save a separate copy before experimenting with a major change.");
@@ -182,7 +188,7 @@ sealed class HelpCenter:Form {
    copy.Enabled=text.TextLength>0;if(!copy.Enabled)text.Text="No import messages recorded yet.";
    copy.Click+=delegate{try{Clipboard.SetText(text.Text);copy.Text="Copied";}catch(System.Runtime.InteropServices.ExternalException){copy.Text="Try again";}};
    actions.Controls.AddRange(new Control[]{copy,back});f.Controls.Add(text);f.Controls.Add(actions);f.CancelButton=back;
-   Studio.DarkFrame(f);f.Shown+=delegate{text.SelectionStart=text.TextLength;text.ScrollToCaret();};f.ShowDialog(this);
+   DarkScroll.Attach(text);Studio.DarkFrame(f);f.Shown+=delegate{text.SelectionStart=text.TextLength;text.ScrollToCaret();};f.ShowDialog(this);
   }
  }
 }
@@ -199,7 +205,7 @@ partial class Studio {
   Action<int,int,int,int> card=(x,y,w,h)=>sections.Add(new Rectangle(x,y,w,h));
   int width=form.ClientSize.Width,height=form.ClientSize.Height;
   if(name=="Subtitles"){
-   card(8,4,478,561);card(488,4,478,561);
+   card(8,48,478,561);card(488,48,478,561);
   }else if(name=="Track volume"||name=="Music volume and ducking"){
    card(8,5,488,145);card(8,155,488,224);
   }else if(name=="Project settings"){

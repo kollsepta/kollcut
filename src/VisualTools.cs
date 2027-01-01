@@ -17,7 +17,17 @@ partial class Studio {
    var name=p.Item.Name;
    popup.Items.Add(name.Length>35?name.Substring(0,34)+"…":name).Enabled=false;
    popup.Items.Add(new ToolStripSeparator());
+   Option("Blur and pixelate…",delegate{LookDialog(p,true);});
+   Option("Color and corners…",delegate{LookDialog(p,false);});
+   popup.Items.Add(new ToolStripSeparator());
    Option("Keyframes  ·  Position and size…",delegate{MotionDialog(p);});
+   if(!p.Item.Image){
+    popup.Items.Add(new ToolStripSeparator());
+    Option("Freeze frame…",delegate{ReplayDialog(p,ReplayKind.Freeze);});
+    Option("Reverse clip…",delegate{ReplayDialog(p,ReplayKind.Reverse);});
+    Option("Isolate subject…",delegate{ReplayDialog(p,ReplayKind.Subject);});
+   }
+   popup.Items.Add(new ToolStripSeparator());
    Option("Chroma key…",delegate{KeyDialog(p);});
    Option("Opacity…",delegate{OpacityDialog(p);});
    if(p.Item.Title!=null)Option("Edit text…",delegate{TextDialog(p);});

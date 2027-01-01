@@ -16,6 +16,7 @@ partial class Studio {
  int lastRowScroll;
  int fromRow=-1,toRow=-1;
  int RowNumber(int y){return rowStart+RowAt(sounds,Math.Max(0,Math.Min(audioHeight-1,y)));}
+ bool AudioExpanded(Placement p){return p.Item.Media!=null&&(prefs.Visibility==2||prefs.Visibility==0&&ManualVideo||p.PinAudio||p==rowClip);}
  bool RebuildClipRows(Placement nextClip){
   var rows=new List<ClipRow>();
   bool all=prefs.Visibility==2||prefs.Visibility==0&&ManualVideo;

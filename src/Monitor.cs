@@ -106,6 +106,7 @@ partial class Studio {
    UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
   };
   try{
+   if(engine!=null&&args.Contains("ass=filename=clip-"))info.WorkingDirectory=engine.SceneDirectory;
    using(var p=Process.Start(info)){
     decoder=p;var output=p.StandardOutput.BaseStream;var data=new byte[frame.FrameBytes];
     if(await Task.Run(()=>Frame(output,data))&&token==generation&&!IsDisposed){Present(data,frame.FrameWidth,frame.FrameHeight);DisplayedStill(start);}
@@ -152,7 +153,7 @@ partial class Studio {
      if(prefs.Follow&&!InView(playhead))SetView(ViewTime(playhead)-spanMs/8,spanMs);
      var owner=session.VideoOwner;byte[] pic=System.Threading.Interlocked.Exchange(ref owner.Picture,null);
      if(pic!=null){Present(pic,owner.FrameWidth,owner.FrameHeight);owner.Recycle(pic);}
-     if(session.Warning!=null||lastTick!=playhead/200){lastTick=playhead/200;status.Text=session.Warning??("Playing "+mode+"    "+Clock(playhead)+"     ·     Space pauses"+(session.Software?"     ·     CPU decode":""));}
+     if(session.Warning!=null||lastTick!=playhead/200){lastTick=playhead/200;status.Text=session.Warning??("Playing "+mode+"    "+Clock(playhead)+"     ·     Space pauses"+(session.Reduced?"     ·     Adaptive preview "+session.PreviewEdge+" px":"")+(session.Software?"     ·     CPU decode":""));}
 
     }
     await Task.Delay(session.FrameRate>30?10:session.FrameRate>20?15:22);

@@ -4,9 +4,9 @@ $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Copy-Item ../LICENSE.md stage/LICENSE.md -Force
-$items=@('KollCut.exe','START HERE.txt','LICENSE.md','Release notes.md','Components.txt','KollCut Beta 1.5.11.exe','engine/vulkan/Worker.exe','engine/vulkan/Worker.dll','engine/vulkan/Worker.deps.json','engine/vulkan/Worker.runtimeconfig.json')
+$items=@('KollCut.exe','START HERE.txt','LICENSE.md','Release notes.md','Components.txt','KollCut Beta 1.7.1.exe','engine/vulkan/Worker.exe','engine/vulkan/Worker.dll','engine/vulkan/Worker.deps.json','engine/vulkan/Worker.runtimeconfig.json')
 $items+=Get-ChildItem stage/Notices -File | ForEach-Object {"Notices/"+$_.Name}
-$dest=Join-Path $pwd 'KollCut-Beta-1.5.11-Windows-x64-UNSIGNED.zip'
+$dest=Join-Path $pwd 'KollCut-Beta-1.7.1-Windows-x64.zip'
 $zip=[IO.Compression.ZipFile]::Open($dest,'Create')
 try{
 foreach($item in $items){
@@ -22,9 +22,7 @@ try{$stream.Write($bytes,0,$bytes.Length)}finally{$stream.Dispose()}
 }
 }finally{$zip.Dispose()}
 Get-FileHash $dest
-[IO.Compression.ZipFile]::ExtractToDirectory($dest,(Join-Path $pwd 'unsigned1511'))
+[IO.Compression.ZipFile]::ExtractToDirectory($dest,(Join-Path $pwd 'unsigned171'))
 
 
 if(!$PackageOnly){& "$PSScriptRoot\PublishDesktop.ps1" -Archive $dest}
-
-

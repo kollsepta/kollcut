@@ -1,6 +1,6 @@
 <div align="center">
-  <a href="https://github.com/kollsepta/kollcut/releases/download/v1.5.11-beta/KollCut-Beta-1.5.11-Windows-x64.zip"><img width="350" alt="Download KollCut for Windows (64-bit ZIP)" src="https://img.shields.io/badge/Download%20KollCut-Windows%20x64-68E3C0?style=for-the-badge&amp;labelColor=252629"></a>
-  <p><strong><a href="https://github.com/kollsepta/kollcut/releases/download/v1.5.11-beta/KollCut-Beta-1.5.11-Windows-x64.zip">Download Beta 1.5.11 (ZIP)</a></strong> · <a href="#installation">How to install</a></p>
+  <a href="https://github.com/kollsepta/kollcut/releases/download/v1.7.1-beta/KollCut-Beta-1.7.1-Windows-x64.zip"><img width="350" alt="Download KollCut for Windows (64-bit ZIP)" src="https://img.shields.io/badge/Download%20KollCut-Windows%20x64-68E3C0?style=for-the-badge&amp;labelColor=252629"></a>
+  <p><strong><a href="https://github.com/kollsepta/kollcut/releases/download/v1.7.1-beta/KollCut-Beta-1.7.1-Windows-x64.zip">Download Beta 1.7.1 (ZIP)</a></strong> · <a href="#installation">How to install</a></p>
   <img src="assets/film-eater.png" width="136" alt="Film Eater, the KollCut fox biting a strip of film">
   <h1>KollCut</h1>
   <p><strong>Cut the retakes. Keep the reaction.</strong></p>
@@ -16,7 +16,7 @@ I built KollCut for the moment you realize the line you cut half an hour ago was
 
 — [Kollsepta](https://www.youtube.com/@kollsepta)
 
-**Beta 1.5.11** · [Release notes and checksums](https://github.com/kollsepta/kollcut/releases) · [Build from source](BUILD.md) · [Community license](LICENSE.md)
+**Beta 1.7.1** · [Release notes and checksums](https://github.com/kollsepta/kollcut/releases) · [Build from source](BUILD.md) · [Community license](LICENSE.md)
 
 | If you want to… | Start here |
 | --- | --- |
@@ -84,7 +84,7 @@ Use Conform for a replay, a timed image or an animation that should play through
 
 ## Installation
 
-1. [Download KollCut Beta 1.5.11 for Windows (64-bit ZIP)](https://github.com/kollsepta/kollcut/releases/download/v1.5.11-beta/KollCut-Beta-1.5.11-Windows-x64.zip). GitHub’s green **Code** button downloads the source code instead.
+1. [Download KollCut Beta 1.7.1 for Windows (64-bit ZIP)](https://github.com/kollsepta/kollcut/releases/download/v1.7.1-beta/KollCut-Beta-1.7.1-Windows-x64.zip). **Code → Download ZIP** also includes the same setup launcher and Runtime folder alongside the source.
 2. Extract the **entire ZIP** into a writable folder. Keep the **Runtime** folder beside **KollCut.exe**.
 3. Open **KollCut.exe** and choose **Download and open**. Allow about **1.5 GB** of downloads and **3 GB** of free space for setup, plus room for your projects and exports.
 4. Setup checks the downloaded components against their expected SHA-256 hashes. If a download stops, reopen the launcher to retry.
@@ -96,10 +96,10 @@ Editing and speech recognition run locally. The package lists download sources i
 <details>
 <summary>How to check a ZIP on Windows</summary>
 
-Open PowerShell in the download folder. Compare the result with the SHA-256 in the [release notes](https://github.com/kollsepta/kollcut/releases/tag/v1.5.11-beta).
+Open PowerShell in the download folder. Compare the result with the SHA-256 in the [release notes](https://github.com/kollsepta/kollcut/releases/tag/v1.7.1-beta).
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 ".\KollCut-Beta-1.5.11-Windows-x64.zip"
+Get-FileHash -Algorithm SHA256 ".\KollCut-Beta-1.7.1-Windows-x64.zip"
 ~~~
 
 Compare the full hash with the one published for that exact version.
@@ -143,4 +143,3 @@ Current priorities are reliable project recovery, smoother playback on long reco
 The beta is free to use. This repository hosts downloads, documentation and feedback. KollCut is **semi-open source** (source-available under the [KollCut Community License](LICENSE.md)). You can earn money editing videos, modify the code and share free, clearly labeled community builds with their source. Selling the software or passing a fork off as official is prohibited. See [BUILD.md](BUILD.md) to build your own copy. Official releases are maintained by Kollsepta.
 
 If KollCut saved you an evening of editing, you can [support development on Ko-fi](https://ko-fi.com/kollsepta).
-

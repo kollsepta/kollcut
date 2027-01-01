@@ -110,7 +110,7 @@ partial class Sounds {
 }
 partial class Engine {
  public List<CaptionCue> GenerateCues(int track,SpeechWord[] timing,string script,int count,bool speakers,int expected){
-  var words=Spell(timing,script).Select(w=>w.Copy()).ToArray();
+  var words=LocalSpell(timing,script,Video.Language(track)).Select(w=>w.Copy()).ToArray();
   if(speakers&&words.Length>0){
    string file=Path.Combine(dir,"voices.pcm");
    try{

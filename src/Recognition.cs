@@ -147,7 +147,8 @@ public partial class Engine {
  }
  public static bool FastEnglish;
  public static string ModelName{get{return FastEnglish?"Small English":"Large v3 Turbo";}}
- List<SpeechWord> DecodeEnglish(string pcm,List<Heard> heard){
+ List<SpeechWord> DecodeEnglish(string pcm,List<Heard> heard,string language="en"){
+  if(language!="en")return DecodeWithModel(pcm,heard,true,language);
   if(!FastEnglish){
    try{return DecodeWithModel(pcm,heard,true);}
    catch(OperationCanceledException){throw;}
@@ -155,7 +156,7 @@ public partial class Engine {
   }
   return DecodeWithModel(pcm,heard,false);
  }
- List<SpeechWord> DecodeWithModel(string pcm,List<Heard> heard,bool turbo){
+ List<SpeechWord> DecodeWithModel(string pcm,List<Heard> heard,bool turbo,string language="en"){ 
   string root=AppDomain.CurrentDomain.BaseDirectory,cli=Path.Combine(root,@"engine\Release\whisper-cli.exe");
   string model=Path.Combine(root,turbo?@"sound\large-v3-turbo.bin":@"sound\small.en.bin");
   var raw=heard.Select(w=>new SpeechWord{A=(int)Math.Round(w.start*1000),B=(int)Math.Round(w.end*1000),Text=w.word}).ToList();
@@ -164,7 +165,7 @@ public partial class Engine {
   int length=(int)(new FileInfo(pcm).Length/32);
   Worker worker=null;
   try{
-   if(UseVulkan)try{worker=new Worker(model,pcm);}catch(Exception){Backend="CPU fallback";}
+   if(UseVulkan)try{worker=new Worker(model,pcm,language);}catch(Exception){Backend="CPU fallback";}
    else Backend="CPU";
    Stage(turbo?"Whisper Large v3 Turbo":"Whisper Small English");
    for(int start=0;start<length;){
@@ -196,14 +197,14 @@ public partial class Engine {
      writer.Write(16);writer.Write((short)1);writer.Write((short)1);writer.Write(16000);writer.Write(32000);writer.Write((short)2);writer.Write((short)16);
      writer.Write(Encoding.ASCII.GetBytes("data"));writer.Write(count);writer.Write(audio);
     }
-    var info=new ProcessStartInfo(cli,"-m "+Q(model)+" -t "+SpeechThreads+" -l en -bs 3 -ml 1 -sow -oj -of english -f english.wav"){
+    var info=new ProcessStartInfo(cli,"-m "+Q(model)+" -t "+SpeechThreads+" -l "+language+" -bs 3 -ml 1 -sow -oj -of english -f english.wav"){
      WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,RedirectStandardOutput=true
     };
     if(File.Exists(prefix+".json"))File.Delete(prefix+".json");
     using(var proc=Process.Start(info)){
      var err=proc.StandardError.ReadToEndAsync();var stdout=proc.StandardOutput.ReadToEndAsync();
      while(!proc.WaitForExit(100))if(Job!=null&&Job.Cancelled){try{proc.Kill();}catch(InvalidOperationException){}proc.WaitForExit();Job.Check();}
-     err.Wait();stdout.Wait();if(Job!=null)Job.Check();if(proc.ExitCode!=0)throw new IOException("English decoder failed.");
+     err.Wait();stdout.Wait();if(Job!=null)Job.Check();if(proc.ExitCode!=0)throw new IOException("Speech decoder failed.");
     }
     parsed=new JavaScriptSerializer().Deserialize<Transcript>(File.ReadAllText(prefix+".json"));
     }
@@ -215,9 +216,9 @@ public partial class Engine {
      if(b<=a)continue;
      tokens.Add(new SpeechWord{A=a,B=b,Text=value});
     }
-    foreach(var w in Align(chunk,tokens)){
+    foreach(var w in language=="en"?Align(chunk,tokens):tokens){
      if(w.A>=end)continue;
-     if(w.Text.StartsWith("i'"))w.Text="I"+w.Text.Substring(1);if(w.Text=="i")w.Text="I";if(result.Count==0&&w.Text.Length>0)w.Text=Char.ToUpperInvariant(w.Text[0])+w.Text.Substring(1);var prev=result.LastOrDefault();
+     if(language=="en"){if(w.Text.StartsWith("i'"))w.Text="I"+w.Text.Substring(1);if(w.Text=="i")w.Text="I";if(result.Count==0&&w.Text.Length>0)w.Text=Char.ToUpperInvariant(w.Text[0])+w.Text.Substring(1);}var prev=result.LastOrDefault();
      if(prev!=null&&w.Text.EndsWith("%")&&w.A-prev.B<150){
       int digit;
       if(int.TryParse(w.Text.TrimEnd('%'),out digit)&&digit>=0&&digit<=20&&Norm(prev.Text)=="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".Split(' ')[digit]){
@@ -243,8 +244,8 @@ public partial class Engine {
   try{
    Stage("Preparing track "+(i+1),Video.Duration);
    Run("ffmpeg.exe","-v error -nostdin -y -i "+Q(Video.Path)+" -map 0:a:"+i+" -af aresample=16000:async=1:first_pts=0 -ar 16000 -ac 1 -f s16le caption.pcm");
-   KeepAudio(f,32);Stage("Locating words");var heard=Sounds.Listen(f,Report);
-   return SourceWords(RefineOnsets(f,DecodeEnglish(f,heard).ToArray()));
+   KeepAudio(f,32);Stage("Locating words");string language=Video.Language(i);var heard=language=="en"?Sounds.Listen(f,Report):new List<Heard>();
+   return SourceWords(RefineOnsets(f,DecodeEnglish(f,heard,language).ToArray()));
   }finally{if(File.Exists(f))File.Delete(f);}
  }
 }

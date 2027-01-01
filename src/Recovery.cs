@@ -18,6 +18,7 @@ partial class Studio {
   public long Stamp;
  }
  public class Session {
+  public bool LocalClipCaptions;
   public int DirectStart;
   public CaptionTrack[] Captions;public SpeechWord[][] Timing;
   public int[] MusicGains;public bool[] MusicMuted;
@@ -52,7 +53,7 @@ partial class Studio {
   }
  }
  string ProjectData(){
-  var s=new Session{VoiceFx=engine.VoiceFx,SongFx=engine.SongFx,AudioLanes=audioLanes,ManualEditing=engine.ManualLoad,Deleted=engine.Deleted.ToArray(),MusicGains=engine.MusicGains.ToArray(),MusicMuted=engine.MusicMuted.ToArray(),VoiceGain=engine.VoiceGain,Advanced=advanced,Compact=compact,AutoRows=autoRows,RowsWanted=rowsWanted,Splits=splits.ToArray(),VisualCount=visualCount,Extras=engine.Extras.ToArray(),
+  var s=new Session{LocalClipCaptions=!engine.BundleCaptions,VoiceFx=engine.VoiceFx,SongFx=engine.SongFx,AudioLanes=audioLanes,ManualEditing=engine.ManualLoad,Deleted=engine.Deleted.ToArray(),MusicGains=engine.MusicGains.ToArray(),MusicMuted=engine.MusicMuted.ToArray(),VoiceGain=engine.VoiceGain,Advanced=advanced,Compact=compact,AutoRows=autoRows,RowsWanted=rowsWanted,Splits=splits.ToArray(),VisualCount=visualCount,Extras=engine.Extras.ToArray(),
    Files=assets.Select(a=>new SavedSource{Title=a.Title,Bundle=a.Bundle,File=a.File,Name=a.Name,Media=a.Media,Image=a.Image,
     Mutes=a.Mutes.ToArray(),Resumed=a.Resumed.ToArray(),Stamp=File.GetLastWriteTimeUtc(a.File).Ticks}).ToArray(),
    Main=assets.IndexOf(main),Items=placements.ToArray(),Owners=placements.Select(p=>assets.IndexOf(p.Item)).ToArray(),
@@ -67,6 +68,18 @@ partial class Studio {
   string tmp=file+"."+Guid.NewGuid()+".tmp";
   try{File.WriteAllText(tmp,data);if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);}
   finally{if(File.Exists(tmp))File.Delete(tmp);}
+ }
+ static void ValidateCaptions(CaptionTrack[] tracks,Movie media){
+  if(tracks!=null&&tracks.Length>0){
+   if(media==null||tracks.Any(t=>t==null||t.Track<0||t.Track>=media.Roles.Length||t.Group<1||t.Group>6||t.Cues==null||!ValidStyle(t.Style)||t.Voices==null||t.Voices.Values.Any(v=>!ValidStyle(v))||t.Expected<0||t.Expected>6))throw new IOException("Invalid subtitle track.");
+   foreach(var t in tracks){
+    int last=0;
+    foreach(var c in t.Cues){
+     if(c==null||c.Speaker<0||c.Speaker>6||c.A<last||c.A>=c.B||c.B>media.Duration||c.Text==null||c.Style!=null&&!ValidStyle(c.Style)||c.Parts!=null&&c.Parts.Any(w=>w==null||w.Text==null))throw new IOException("Invalid subtitle timing or style.");
+     last=c.B;
+    }
+   }
+  }
  }
  static bool ValidStyle(CaptionStyle s){
   return s!=null&&!String.IsNullOrWhiteSpace(s.Face)&&s.Size>=8&&s.Size<=300&&s.Outline>=0&&s.Outline<=30&&s.X>=0&&s.X<=100&&s.Y>=0&&s.Y<=100;
@@ -105,20 +118,12 @@ partial class Studio {
     if(cut==null||cut.Length!=2||cut[0]<=last||cut[1]<=cut[0]||cut[1]>edit.End)throw new IOException("Invalid source cut.");
     last=cut[1];
    }
+   ValidateCaptions(edit.SavedCaptions,edit.Settings);
    edit.Settings.Path=piece.Item.File;
    if(piece.Offset<0||piece.Length<1||(long)piece.Offset+piece.Length>piece.Available)throw new IOException("Invalid edited clip duration.");
   }
   if(s.Base!=null)s.Base.Item=a;
-  if(s.Captions!=null&&s.Captions.Length>0){
-   if(a.Media==null||s.Captions.Any(t=>t==null||t.Track<0||t.Track>=a.Media.Roles.Length||t.Group<1||t.Group>6||t.Cues==null||!ValidStyle(t.Style)||t.Voices==null||t.Voices.Values.Any(v=>!ValidStyle(v))||t.Expected<0||t.Expected>6))throw new IOException("Invalid subtitle track.");
-   foreach(var t in s.Captions){
-    int last=0;
-    foreach(var c in t.Cues){
-     if(c==null||c.Speaker<0||c.Speaker>6||c.A<last||c.A>=c.B||c.B>a.Media.Duration||c.Text==null||c.Style!=null&&!ValidStyle(c.Style)||c.Parts!=null&&c.Parts.Any(w=>w==null||w.Text==null))throw new IOException("Invalid subtitle timing or style.");
-     last=c.B;
-    }
-   }
-  }
+  ValidateCaptions(s.Captions,a.Media);
   if(!a.CanAnalyze||s.Items.Any(p=>p.LaneIndex<0||(!p.VideoRemoved&&p.LaneIndex>=s.VisualCount)||p.VideoRemoved&&!p.AudioPresent))throw new IOException("Invalid main source or visual track.");
   var draft=new Engine{ManualLoad=true};busy=true;Enable();BeginJob(draft,"Recovering timeline");
   try{
@@ -140,6 +145,7 @@ partial class Studio {
    if(s.Words!=null)for(int n=0;n<s.Words.Length;n++)if(s.Words[n]!=null)draft.Words[n]=s.Words[n];
    main=null;placements.Clear();assets.Clear();assets.AddRange(sources);
    noSilence=s.NoSilence;noSounds=s.NoSounds;noRetakes=s.NoRetakes;script.Text=s.Script;threshold.Value=s.Db;gap.Value=s.Gap;pause.Value=s.Keep;mode.SelectedIndex=s.Mode;speech.Checked=s.Detect;
+   draft.BundleCaptions=inBundle&&!s.LocalClipCaptions;
    draft.Extras=(s.Extras??new Addition[0]).ToList();UseMain(a,draft,true);audioLanes=Math.Max(1,Math.Min(256,s.AudioLanes));foreach(var piece in s.Items)piece.AudioLane=Math.Max(0,Math.Min(audioLanes-1,piece.AudioLane));splits.UnionWith((s.Splits??new int[0]).Where(t=>t>0&&t<draft.duration));visualCount=Math.Max(s.Items.Any(p=>!p.VideoRemoved)?1:0,s.VisualCount);placements.Clear();placements.AddRange(s.Items);assets.Clear();assets.AddRange(sources);LoadPeaks(null,audioGeneration);engine.BaseFrame=s.Base;Arrange();
    autoRows=s.AutoRows??true;
    rowsWanted=autoRows?Movie.MaxTracks:s.RowsWanted>=1&&s.RowsWanted<=Movie.MaxTracks?s.RowsWanted:Movie.MaxTracks;Arrange();

@@ -50,7 +50,7 @@ partial class Studio {
  internal static void DarkFrame(Form form){
   if(Compatibility.Portable)return;
   form.HandleCreated-=FrameReady;form.HandleCreated+=FrameReady;
-  form.Shown-=FrameReady;form.Shown+=FrameReady;
+  
   if(form.IsHandleCreated)FrameReady(form,EventArgs.Empty);
  }
  static void FrameReady(object sender,EventArgs args){
@@ -68,6 +68,7 @@ partial class Studio {
    if(form!=this){form.Icon=Icon;form.ShowInTaskbar=false;PolishDialog(form);}
   }
   foreach(Control c in parent.Controls){
+   if(c!=list)DarkScroll.Attach(c);
    if(c is ListBox&&!(c is CheckedListBox)&&!Compatibility.Portable){
     var items=(ListBox)c;items.IntegralHeight=false;items.DrawMode=DrawMode.OwnerDrawFixed;items.ItemHeight=Math.Max(26,items.Font.Height+9);
     items.DrawItem+=delegate(object sender,DrawItemEventArgs e){
@@ -96,7 +97,7 @@ partial class Studio {
     var field=c as TextBox;if(field!=null&&field.BorderStyle!=BorderStyle.None)field.BorderStyle=BorderStyle.FixedSingle;
     var cb=c as ComboBox;
     if(cb!=null){
-     if(Compatibility.Portable){cb.DrawMode=DrawMode.Normal;continue;}cb.FlatStyle=FlatStyle.Flat;cb.DrawMode=DrawMode.OwnerDrawFixed;cb.ItemHeight=20;
+     if(Compatibility.Portable){cb.DrawMode=DrawMode.Normal;continue;}cb.FlatStyle=FlatStyle.Standard;cb.DrawMode=DrawMode.OwnerDrawFixed;cb.ItemHeight=20;
      cb.DrawItem+=delegate(object sender,DrawItemEventArgs e){
       if(e.Index<0||e.Index>=cb.Items.Count)return;
       using(var brush=new SolidBrush((e.State&DrawItemState.Selected)!=0?Surface.Colors.Selection:Surface.Colors.Field))e.Graphics.FillRectangle(brush,e.Bounds);
@@ -327,7 +328,7 @@ partial class Studio {
   wave.Invalidate();audioRows.Invalidate();screen.Invalidate();
  }
  Form Popup(string title){
-  return new Form{Text=title,StartPosition=FormStartPosition.CenterParent,BackColor=ink,ForeColor=Color.White,Font=Font,Size=new Size(780,530),MinimumSize=new Size(580,340)};
+  return new EditorDialog{Text=title,StartPosition=FormStartPosition.CenterParent,BackColor=ink,ForeColor=Color.White,Font=Font,Size=new Size(780,530),MinimumSize=new Size(580,340)};
  }
  void ScriptDialog(){
   using(var box=Popup("Optional script")){
@@ -365,7 +366,7 @@ partial class Studio {
     run.Text="Cancel transcription";body.Text="Transcribing…";var task=engine.Job=new MediaJob();engine.RecognitionWarning="";
     try{
      var words=await Task.Run(()=>engine.RecognizeTrack(i));task.Check();
-     var value=String.Join(" ",Engine.Spell(words,reference).Select(w=>w.Text));
+     var value=String.Join(" ",Engine.LocalSpell(words,reference,movie.Language(i)).Select(w=>w.Text));
      engine.Timings[i]=words;engine.Words[i]=value;display();
      status.Text=engine.RecognitionWarning!=""?engine.RecognitionWarning:"Transcript updated. Generate subtitles again to use the new words.";
     }catch(OperationCanceledException){display();}

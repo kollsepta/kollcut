@@ -33,7 +33,7 @@ public partial class Studio : Form {
  NumericUpDown Setting(string title,int x,int min,int max,int value){
  titles.Add(Caption(title,0,0,126,9,dim));NumericUpDown field=min<0?new NumericUpDown():new Seconds();field.Maximum=max;field.Minimum=min;field.Value=value;field.Increment=min<0?1:50;return Put(field,x,482,114,30);}
  public Studio(){
- Text=EditorName+" Beta 1.5.11";StartPosition=FormStartPosition.CenterScreen;
+ Text=EditorName+" Beta 1.7.1";StartPosition=FormStartPosition.CenterScreen;
  Font=new Font("Segoe UI",9);BackColor=ink;ForeColor=Color.White;DoubleBuffered=true;
  AutoScaleMode=AutoScaleMode.None;MinimumSize=new Size(1020,700);
  var rect=Screen.PrimaryScreen.WorkingArea;ClientSize=new Size(Math.Min(1390,rect.Width-60),Math.Min(880,rect.Height-85));
@@ -130,7 +130,7 @@ public partial class Studio : Form {
  if(parts!=null&&parts.Any(p=>p.Speed!=1))throw new InvalidOperationException("Restore speed to 1× before analyzing for Main.");
  if(parts!=null)draft.Deleted=Omitted(parts,candidate.Media.Duration);
  else if(main==candidate&&engine!=null)draft.Deleted=engine.Deleted;
- Action<string> progress=msg=>{};EnsureEditorContext();await Task.Run(()=>{if(candidate.Media==null)draft.Analyze(candidate.File,text,db,min,keep,progress,detect,shortCuts);else if(manual){draft.Video=candidate.Media;draft.duration=candidate.Media.Duration;}else draft.AnalyzeMovie(media,text,db,min,keep,progress,detect,shortCuts);});
+ Action<string> progress=msg=>{};EnsureEditorContext();await Task.Run(()=>{if(candidate.Media==null){draft.SpeechLanguage=Lingua.Load().DefaultCode();draft.Analyze(candidate.File,text,db,min,keep,progress,detect,shortCuts);}else if(manual){draft.Video=candidate.Media;draft.duration=candidate.Media.Duration;}else draft.AnalyzeMovie(media,text,db,min,keep,progress,detect,shortCuts);});
  job.Check();bool same=engine!=null&&main==candidate;int head=same?CurrentTime():0;var savedSplits=splits.ToArray();
  if(scan.Mode==2)foreach(var c in draft.cuts)c.Use=false;
  if(same){
@@ -175,11 +175,14 @@ public partial class Studio : Form {
 }
  void Save(object sender,EventArgs e){ExportMedia(movie!=null&&movie.Share);}
  async void ExportMedia(bool share){
+ if(busy||engine==null)return;
+ var output=movie==null?null:ExportSettings(share);
+ if(movie!=null){if(output==null)return;share=output.Share;}
  using(var d=new SaveFileDialog{Filter=movie==null?"Wave audio|*.wav":"MP4 video|*.mp4",InitialDirectory=Path.GetDirectoryName(path),FileName=Path.GetFileNameWithoutExtension(path)+(share?" - Share":" - Edited")+(movie==null?".wav":".mp4"),OverwritePrompt=false}){
  if(d.ShowDialog()!=DialogResult.OK)return;string dest=d.FileName;
  if(File.Exists(dest)){status.Text="Choose a new filename. Existing files are protected.";return;}
  DismissExportNotice();busy=true;Enable();Stop();BeginJob(engine,"Export");bool completedExport=false;string temp=dest+"."+Guid.NewGuid()+".part";
- try{await Task.Run(()=>{try{if(movie==null)engine.Render(temp,0,engine.duration,true);else engine.MovieExport(temp,share:share);job.Check();File.Move(temp,dest);}finally{if(File.Exists(temp))File.Delete(temp);}});status.Text="100%   Saved "+(engine.RenderDevice!=""?engine.RenderDevice+"   ":job.Fallback?"using CPU fallback   ":"")+dest;completedExport=true;}
+ try{await Task.Run(()=>{try{if(movie==null)engine.Render(temp,0,engine.duration,true);else engine.MovieExport(temp,share:share,output:output);job.Check();File.Move(temp,dest);}finally{if(File.Exists(temp))File.Delete(temp);}});status.Text="100%   Saved "+(engine.RenderDevice!=""?engine.RenderDevice+"   ":job.Fallback?"using CPU fallback   ":"")+dest;completedExport=true;}
  catch(OperationCanceledException){status.Text="Export cancelled. No output saved.";}
  catch(Exception ex){Error(ex);}finally{EndJob(engine);busy=false;Enable();}
  if(completedExport)ExportNotice(dest);}}
@@ -187,7 +190,8 @@ public partial class Studio : Form {
   Compatibility.Record("startup");
   AppDomain.CurrentDomain.UnhandledException+=delegate(object sender,UnhandledExceptionEventArgs ev){Compatibility.Record("fatal",ev.ExceptionObject as Exception);};
   Application.EnableVisualStyles();var studio=new Studio();studio.guardClose=true;
-  studio.StartProject(args);Application.Run(studio);
+  if(!File.Exists(Lingua.Config))studio.Shown+=delegate{studio.BeginInvoke(new Action(()=>studio.LanguagePanel(studio)));};
+  studio.StartProject(args);studio.StartUpdateCheck();Application.Run(studio);studio.FinishUpdate();
  }
 }
 

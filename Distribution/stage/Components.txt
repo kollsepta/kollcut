@@ -1,4 +1,4 @@
-KollCut Beta 1.5.11   /   Components obtained during setup
+KollCut Beta 1.7.1   /   Components obtained during setup
 Each publisher sets its own terms. The downloads are separate from this ZIP.
 
 FFmpeg essentials (GPL build)  https://www.gyan.dev/ffmpeg/builds/
@@ -64,4 +64,6 @@ whisper.net.runtime.vulkan
 https://api.nuget.org/v3-flatcontainer/whisper.net.runtime.vulkan/1.9.6/whisper.net.runtime.vulkan.1.9.6.nupkg
 D2FCB589269D1A70AE164F1402ADBA977AAD3504579DFB50FE993674527BE11E
 
-
+Optional downloads
+Subject isolation uses U²-NetP from https://github.com/danielgatis/rembg/releases/tag/v0.0.0
+Offline translation uses https://github.com/ggml-org/llama.cpp/releases/tag/b8500 and https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF

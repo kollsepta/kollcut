@@ -13,3 +13,7 @@ Distribution/unsigned*/
 *.log
 .vs/
 Distribution/stage/LICENSE.md
+
+/Runtime/
+
+/Distribution/stage/engine/

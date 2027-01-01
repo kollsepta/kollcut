@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 partial class Studio {
  public class Preferences {
   public int PreviewMemory=1024,PreviewEdge=800,PreviewLimit=0;
-  public bool SeptaRed;
+  public bool CheckUpdates,SeptaRed;
   public bool SilverStrip,ClassicUnlocked; public int LogoId;
   public bool SeekSelection=true,RemoveLaugh=false;
   public int AnalysisMode=1;
@@ -133,6 +133,8 @@ partial class Studio {
    box.Controls.Add(sampleLogo);
    logoChoice.SelectedIndexChanged+=delegate{sampleLogo.Invalidate();};
    themeChoice.SelectedIndexChanged+=delegate{sampleLogo.Invalidate();};
+   var languageButton=new ActionButton{Text="Languages…",Left=185,Top=645,Width=165,Height=35};box.Controls.Add(languageButton);
+   languageButton.Click+=delegate{LanguagePanel(box);};
    var defaults=new ActionButton{Text="Restore defaults",Left=20,Top=645,Width=151,Height=35};
    defaults.Click+=delegate{foreach(var action in reset)action();device.SelectedIndex=0;};
    var ok=new ActionButton{Text="Save",Left=512,Top=645,Width=113,Height=35,BackColor=mint,ForeColor=ink};
@@ -158,7 +160,10 @@ partial class Studio {
    performance.Add(detail);performance.Add(previewHint);
    var editTab=new ActionButton{Text="Timeline and snapping",Glyph="\u000a"};
    var speedTab=new ActionButton{Text="Performance and export",Glyph="\ue9e9"};
-   editTab.SetBounds(14,15,308,37);speedTab.SetBounds(330,15,311,37);
+   editTab.SetBounds(12,15,179,37);speedTab.SetBounds(196,15,199,37);languageButton.SetBounds(400,15,126,37);
+   var updates=new ActionButton{Text="Updates…"};updates.SetBounds(531,15,112,37);box.Controls.Add(updates);
+   updates.Click+=delegate{if(detect.Enabled&&!busy)UpdateDialog(box,draft);};
+   reset.Add(()=>draft.CheckUpdates=false);
    box.Controls.AddRange(new Control[]{editTab,speedTab,detail,previewHint});
    bool fastPage=false;
    Action<bool> show=fast=>{
@@ -194,7 +199,13 @@ partial class Studio {
     try{Directory.CreateDirectory(Path.GetDirectoryName(prefFile));WriteData(prefFile,json.Serialize(draft));}catch(Exception ex){MessageBox.Show(box,ex.Message);return;}
     box.DialogResult=DialogResult.OK;
    };
-   if(box.ShowDialog(this)!=DialogResult.OK)return;
+   if(box.ShowDialog(this)!=DialogResult.OK){
+    if(pendingUpdate!=null){
+     Close();
+     if(!IsDisposed){pendingUpdate.Dispose();pendingUpdate=null;}
+    }
+    return;
+   }
    if(appearanceOnly){
     prefs.LogoId=draft.LogoId;prefs.SilverStrip=draft.SilverStrip;
     prefs.SeptaRed=draft.SeptaRed;ApplyAppearance();status.Text="Preferences saved.";return;

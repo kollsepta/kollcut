@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Web.Script.Serialization;
@@ -8,10 +8,10 @@ public partial class Engine {
  public string Backend="CPU";
  sealed class Worker:IDisposable {
   Process proc;
-  public Worker(string model,string pcm){
+  public Worker(string model,string pcm,string language="en"){
    string exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,@"engine\vulkan\Worker.exe");
-   proc=Process.Start(new ProcessStartInfo(exe,Q(model)+" "+Q(pcm)){
-    WorkingDirectory=Path.GetDirectoryName(exe),RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false,CreateNoWindow=true
+   proc=Process.Start(new ProcessStartInfo(exe,Q(model)+" "+Q(pcm)+" "+language){
+    StandardOutputEncoding=System.Text.Encoding.UTF8,WorkingDirectory=Path.GetDirectoryName(exe),RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false,CreateNoWindow=true
    });
    proc.StandardError.ReadToEndAsync();
   }

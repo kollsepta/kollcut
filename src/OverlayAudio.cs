@@ -94,9 +94,9 @@ partial class Studio {
   if(changed)LoadPeaks(null,++audioGeneration);
   audioRows.Invalidate();
  }
- static Process PipeReader(string args){
+ static Process PipeReader(string args,string folder=null){
   return Process.Start(new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ffmpeg.exe"),"-nostdin -loglevel error "+args){
-   UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
+   WorkingDirectory=folder??"",UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
   });
  }
  async void LoadPeaks(Asset item,int id){

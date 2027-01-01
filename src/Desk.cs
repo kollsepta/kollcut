@@ -19,7 +19,7 @@ partial class Studio {
    }
    if(!file.EndsWith(".kollcut",StringComparison.OrdinalIgnoreCase))throw new IOException("Please use the .kollcut extension.");
    string data=ProjectData();WriteData(file,data);projectFile=file;savedData=data;
-   Text=EditorName+" Beta 1.5.11   ·   "+Path.GetFileName(file);status.Text="Project saved.";return true;
+   Text=EditorName+" Beta 1.7.1   ·   "+Path.GetFileName(file);status.Text="Project saved.";return true;
   }catch(Exception ex){Error(ex);return false;}
  }
  bool CanLeave(){
@@ -31,7 +31,7 @@ partial class Studio {
  void Blank(){
   if(!CanLeave())return;
   nextCanvas=null;Reset();assets.Clear();placements.Clear();main=active=null;path=null;movie=null;projectFile=savedData=null;
-  picked=null;included.Clear();target.Items.Clear();script.Clear();source.Text="Import a recording";Text=EditorName+" Beta 1.5.11";
+  picked=null;included.Clear();target.Items.Clear();script.Clear();source.Text="Import a recording";Text=EditorName+" Beta 1.7.1";
   compact=false;UpdateViewButton();Enable();Arrange();SetAdvanced(false);
  }
  static bool IsProject(string file){return file.EndsWith(".kollcut",StringComparison.OrdinalIgnoreCase);}
@@ -45,7 +45,7 @@ partial class Studio {
   if(file==null||busy||!CanLeave())return;
   Stop();
   try{
-   file=Path.GetFullPath(file);await Recover(file);projectFile=String.Equals(file,Path.ChangeExtension(recoveryFile,"autosave.kollcut"),StringComparison.OrdinalIgnoreCase)?null:file;savedData=ProjectData();Text=EditorName+" Beta 1.5.11   ·   "+Path.GetFileName(file);
+   file=Path.GetFullPath(file);await Recover(file);projectFile=String.Equals(file,Path.ChangeExtension(recoveryFile,"autosave.kollcut"),StringComparison.OrdinalIgnoreCase)?null:file;savedData=ProjectData();Text=EditorName+" Beta 1.7.1   ·   "+Path.GetFileName(file);
    status.Text="Project opened.";
   }catch(OperationCanceledException){}catch(Exception ex){Error(ex);}
  }

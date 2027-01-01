@@ -24,9 +24,14 @@ public partial class Engine {
   bool compose=mode=="edited"&&Video!=null&&(ManualLoad||Transformed||Extras.Any(x=>!x.Music)||
     Layers.Any(p=>p.At<end&&p.End>from&&!p.VideoRemoved));
   var view=compose?PreviewScene(edge):this;
+  if(compose&&((!ManualLoad&&BaseFrame!=null&&BaseFrame.HasLook)||Layers.Any(p=>p.At<end&&p.End>from&&!p.VideoRemoved&&p.HasLook))){
+   // Never set playback state on the editing or export engine, even at native size.
+   if(view==this)view=(Engine)MemberwiseClone();
+   view.previewEffects=true;
+  }
   return view.Plan(file,mode,track,from,end,resume,edge,limit);
  }
- bool previewScale;
+ bool previewScale,previewEffects;
  public LiveStream Plan(string file,string mode,int track,int from,int end,int resume=0,int edge=0,int limit=0){
   bool clip=mode=="clip",edit=mode=="edited",video=Video!=null;
   List<int[]> drop=new List<int[]>(),gaps=new List<int[]>();
@@ -36,7 +41,7 @@ public partial class Engine {
    foreach(var g in gaps)if(from>=g[0]&&from<g[1])from=g[1];
   }
   if(end<=from)throw new IOException("No playable audio remains here.");
-  var session=new LiveStream{Start=from,End=end,Source=file,Mode=mode,Track=track};
+  var session=new LiveStream{EffectsPlayback=previewEffects,SceneFolder=dir,Start=from,End=end,Source=file,Mode=mode,Track=track};
   session.Gaps=gaps.Where(g=>g[1]>from).ToArray();
   var tracks=!video?new[]{0}:clip?new[]{track}:Video.Tracks.Where(i=>Video.Roles[i]!=Role.Exclude).ToArray();
   if(edit&&video&&BaseFrame!=null&&tracks.Any(BaseFrame.HasStream))tracks=tracks.Where(BaseFrame.HasStream).ToArray();
@@ -164,6 +169,21 @@ class AudioQueue:IDisposable {
 public class LiveStream {
  public int FrameRate=20;
  internal string Mode;
+ internal bool EffectsPlayback,Reduced;
+ // Avoid letting multiple filter graphs occupy every core while prefetching.
+ internal string FilterOptions{get{return EffectsPlayback?"-filter_complex_threads 4 ":"";}}
+ int behindSince=-1;
+ internal int CatchUpEdge(int now,int lag){
+  // Decoder progress alone does not mean we are keeping pace with audio.
+  // Ignore brief startup jitter. Step down only for this playback session.
+  if(!EffectsPlayback||lag<250||PreviewEdge<=448||nextVideo!=null){
+   behindSince=-1;return 0;
+  }
+  if(behindSince<0)behindSince=now;
+  if(now-behindSince<400)return 0;
+  behindSince=-1;
+  return PreviewEdge>960?960:PreviewEdge>640?640:448;
+ }
  internal int Track;
  internal static int CacheMB=1024;
  int lastDecoded=-1;
@@ -186,7 +206,7 @@ public class LiveStream {
  public const string Scale="scale=800:450:force_original_aspect_ratio=decrease,pad=800:450:(ow-iw)/2:(oh-ih)/2";
  string HardwareInputs{get{return AcceleratedInputs??VideoInputs;}}
  internal string AcceleratedInputs;
- public string Source,AudioGraph,VideoGraph,AudioInputs,VideoInputs;
+ public string SceneFolder,Source,AudioGraph,VideoGraph,AudioInputs,VideoInputs;
  public int Start,End,AudioStart;
  public int[][] Gaps;
  public volatile bool Cancelled,VideoReady,Software;
@@ -208,7 +228,7 @@ public class LiveStream {
    if(playingVideo!=null)playingVideo.Cancel();
    playingVideo=nextVideo;nextVideo=null;nextAt=prefetchAt;
    playingVideo.Position=now-nextAt;
-   retried=false;stalled.Reset();
+   retried=false;behindSince=-1;stalled.Reset();
   }
   if(playingVideo!=null){
    var owner=playingVideo;
@@ -218,13 +238,18 @@ public class LiveStream {
    }else if(!stalled.IsRunning)stalled.Start();
    // Recover a stalled GPU decoder at the audible timestamp without
    // replaying the opening of a long project or disturbing the audio mix.
-   if(!retried&&(stalled.ElapsedMilliseconds>1600||owner.videoEnded&&owner.Warning!=null)){
-    retried=true;
+   bool failed=!retried&&(stalled.ElapsedMilliseconds>1600||owner.videoEnded&&owner.Warning!=null);
+   int lower=CatchUpEdge(now,owner.Position-owner.decodedThrough);
+   if(failed||lower>0){
     int at=SourceTime(now);
-    if(at<End-100){
+    if(at<End-(failed?100:650)){
      try{
-      var part=engine.PlaybackPlan(Source,Mode,Track,at,End,InsertionOffset(now),PreviewEdge,PreviewLimit);
-      part.buffered=true;part.Software=true;owner.Cancel();nextAt=now;playingVideo=part;
+      int edge=lower>0?lower:PreviewEdge;
+      var part=engine.PlaybackPlan(Source,Mode,Track,at,End,InsertionOffset(now),edge,PreviewLimit);
+      if(failed)retried=true;
+      if(lower>0){Reduced=true;PreviewEdge=lower;}
+      part.buffered=true;part.Software=failed||owner.Software;owner.Cancel();nextAt=now;playingVideo=part;
+      lastDecoded=-1;behindSince=-1;
       if(Cancelled){part.Cancel();return;}
       stalled.Reset();Task.Run((Action)part.Video);
      }catch(IOException ex){Warning=ex.Message;}
@@ -288,9 +313,10 @@ public class LiveStream {
   string filter=Path.Combine(Path.GetTempPath(),"KollCut-"+Guid.NewGuid()+".ffgraph");
   try{
    File.WriteAllText(filter,video?VideoGraph:AudioGraph,new UTF8Encoding(false));
-   string args="-nostdin -v error "+(gpu?"-hwaccel d3d11va ":"")+"-ss "+(video?Start:AudioStart)+"ms -i \""+Source+"\""+(video?(gpu?HardwareInputs:VideoInputs):AudioInputs)+" -filter_complex_script \""+filter+"\" -map [out] -t "+(End-Start+Extra)+"ms "+
+   string args="-nostdin -v error "+(video?FilterOptions:"")+(gpu?"-hwaccel d3d11va ":"")+"-ss "+(video?Start:AudioStart)+"ms -i \""+Source+"\""+(video?(gpu?HardwareInputs:VideoInputs):AudioInputs)+" -filter_complex_script \""+filter+"\" -map [out] -t "+(End-Start+Extra)+"ms "+
     (video?"-pix_fmt bgr24 -f rawvideo":"-ac 2 -ar 48000 -f s16le")+" pipe:1";
    var si=new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ffmpeg.exe"),args){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+   if(video&&VideoGraph.Contains("ass=filename=clip-"))si.WorkingDirectory=SceneFolder;
    using(var p=new Process{StartInfo=si}){
     lock(children){if(Cancelled)return;p.Start();children.Add(p);}
     try{
@@ -348,7 +374,7 @@ public class LiveStream {
  }
  public void PrepareVideo(){
   if(VideoGraph!=null)
-   playingVideo=new LiveStream{buffered=true,AcceleratedInputs=AcceleratedInputs,Source=Source,Start=Start,End=End,Extra=Extra,FrameRate=FrameRate,FrameWidth=FrameWidth,FrameHeight=FrameHeight,VideoInputs=VideoInputs,VideoGraph=VideoGraph};
+   playingVideo=new LiveStream{EffectsPlayback=EffectsPlayback,buffered=true,SceneFolder=SceneFolder,AcceleratedInputs=AcceleratedInputs,Source=Source,Start=Start,End=End,Extra=Extra,FrameRate=FrameRate,FrameWidth=FrameWidth,FrameHeight=FrameHeight,VideoInputs=VideoInputs,VideoGraph=VideoGraph};
  }
  public void Play(){
   var video=VideoGraph==null?null:Task.Run((Action)VideoOwner.Video);

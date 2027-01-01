@@ -24,19 +24,28 @@ class Surface {
   if(logo!=null)g.DrawImage(logo,x,y,size,size);
  }
 }
+sealed class EditorDialog:Form {
+ public EditorDialog(){DoubleBuffered=true;ResizeRedraw=true;}
+}
 class DarkChoice:ComboBox {
- protected override void WndProc(ref Message message){
-  base.WndProc(ref message);
-  bool print=message.Msg==0x317||message.Msg==0x318;
-  if(Compatibility.Portable||(!print&&message.Msg!=15)||!IsHandleCreated||IsDisposed||Disposing)return;
-  using(var g=print&&message.WParam!=IntPtr.Zero?Graphics.FromHdc(message.WParam):Graphics.FromHwnd(Handle))
-  using(var pen=new Pen(Surface.Edge,2))
-  using(var arrow=new Pen(Color.Silver,1.3f)){
-   g.DrawRectangle(pen,0,0,Width-1,Height-1);
-   int x=Width-11,y=Height/2;
-   using(var fill=new SolidBrush(Surface.Edge))g.FillRectangle(fill,Width-19,0,19,Height);
-   g.DrawLines(arrow,new[]{new Point(x-3,y-1),new Point(x,y+2),new Point(x+3,y-1)});
-  }
+ public DarkChoice(){
+  SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+ }
+ protected override void OnSelectedIndexChanged(EventArgs e){base.OnSelectedIndexChanged(e);Invalidate();}
+ protected override void OnEnabledChanged(EventArgs e){base.OnEnabledChanged(e);Invalidate();}
+ protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);Invalidate();}
+ protected override void OnLostFocus(EventArgs e){base.OnLostFocus(e);Invalidate();}
+ protected override void OnDropDownClosed(EventArgs e){base.OnDropDownClosed(e);Invalidate();}
+ protected override void OnPaint(PaintEventArgs e){
+  var g=e.Graphics;var p=Surface.Colors;int x=Width-12,y=Height/2;
+  var muted=Color.FromArgb((p.Dim.R+p.Tile.R)/2,(p.Dim.G+p.Tile.G)/2,(p.Dim.B+p.Tile.B)/2);
+  var fg=Enabled?Color.White:muted;
+  g.Clear(Enabled?p.Field:p.Tile);
+  TextRenderer.DrawText(g,Text,Font,new Rectangle(7,0,Math.Max(1,Width-30),Height),fg,
+   TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+  using(var pen=new Pen(Enabled&&Focused?p.Accent:p.Border))g.DrawRectangle(pen,0,0,Width-1,Height-1);
+  g.SmoothingMode=SmoothingMode.AntiAlias;
+  using(var pen=new Pen(Enabled?p.Dim:muted,1.4f))g.DrawLines(pen,new[]{new Point(x-4,y-2),new Point(x,y+2),new Point(x+4,y-2)});
  }
 }
 sealed class CutOption:CheckBox {
@@ -44,9 +53,9 @@ sealed class CutOption:CheckBox {
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;var p=Surface.Colors;int y=(Height-14)/2;
   g.Clear(BackColor);
-  Surface.Box(g,new Rectangle(1,y,14,14),Checked?p.Primary:p.Field,3,Enabled?p.Accent:p.Dim);
+  Surface.Box(g,new Rectangle(1,y,14,14),Enabled?(Checked?p.Primary:p.Field):(Checked?p.Border:p.Tile),3,Enabled?p.Accent:p.Border);
   if(Checked)using(var pen=new Pen(p.Base,2))g.DrawLines(pen,new[]{new Point(4,y+7),new Point(7,y+10),new Point(12,y+4)});
-  TextRenderer.DrawText(g,Text,Font,new Rectangle(20,0,Width-20,Height),Enabled?Color.White:p.Dim,TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+  TextRenderer.DrawText(g,Text,Font,new Rectangle(20,0,Width-20,Height),Enabled?Color.White:Color.FromArgb(142,145,151),TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
   if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,ClientRectangle,Color.White,BackColor);
  }
 }

@@ -17,6 +17,9 @@ public class Asset {
  public HashSet<int> Mutes=new HashSet<int>(),Resumed=new HashSet<int>();
  public bool CanAnalyze{get{return !Image&&(Media==null||Media.Roles.Length>0);}}
  public bool Visual{get{return Image||Media!=null;}}
+ internal Asset AtResolution(int w,int h){
+  var copy=(Asset)MemberwiseClone();copy.Width=w;copy.Height=h;return copy;
+ }
  public Asset(string file,Movie media,bool image){
   File=file;Media=media;Image=image;
   string stem=Path.GetFileNameWithoutExtension(file).Trim();
@@ -111,6 +114,20 @@ public partial class Engine {
   string crop=sw==iw&&sh==ih?"":"crop="+sw+":"+sh+":"+sx+":"+sy+":exact=1,";
   return crop+"scale="+dw+":"+dh+","+(background?"pad="+w+":"+h+":"+x+":"+y+":black,":"")+"setsar=1,";
  }
+ // Normalize the decoded source before expensive filters during playback.
+ // Geometry and region rectangles must both see the reduced pixel dimensions.
+ Placement PreviewInput(Placement p,StringBuilder graph){
+  if(!previewEffects||p==null||!p.HasLook||p.Item.Image)return p;
+  int w=p.Item.Width,h=p.Item.Height;
+  double width=p.Motion.Length==0?p.W:p.Motion.Max(k=>k.W);
+  double height=p.Motion.Length==0?p.H:p.Motion.Max(k=>k.H);
+  double scale=Math.Max(width*Video.CanvasW/w,height*Video.CanvasH/h);
+  if(scale>=1)return p;
+  int dw=Even(w*scale),dh=Even(h*scale);
+  graph.Append("scale="+dw+":"+dh+":flags=fast_bilinear,setsar=1,");
+  var copy=p.Copy();copy.Item=p.Item.AtResolution(dw,dh);
+  return copy;
+ }
  // Compose in source time. Shared frame removal happens only after compositing.
  public string Scene(List<Placement> layers,int from,bool still=false,bool transparent=false){
   int w=Video.CanvasW,h=Video.CanvasH;
@@ -120,10 +137,15 @@ public partial class Engine {
   if(ManualLoad||from>=Video.Duration){
    graph.Clear();graph.Append("color=black"+(transparent?"@0":"")+":s="+w+"x"+h+":r="+Video.Fps.ToString("R",CultureInfo.InvariantCulture)+":d="+Sec(Math.Max(1,end-from))+(transparent?",format=yuva420p,":","));
   }else if(end>Video.Duration)graph.Append("tpad=stop_mode=add:color=black:stop_duration="+Sec(end-Video.Duration)+",trim=duration="+Sec(end-from)+",");
+  var basis=BaseFrame;
+  if(!ManualLoad&&from<Video.Duration&&basis!=null){
+   basis=PreviewInput(basis,graph);
+   graph.Append(basis.LookFilter(from,0,still));
+  }
   if(!ManualLoad&&from<Video.Duration&&Transformed){
-   if(BaseFrame.Styled){
+   if(basis.Styled){
     string bx,by;
-    graph.Append(VisualFilter(BaseFrame,from,still,out bx,out by)+"setpts=PTS-STARTPTS[subject];color=black:s="+w+"x"+h+":r="+Number(Video.Fps)+":d="+Sec(end-from)+"[matte];[matte][subject]overlay=x='"+bx+"':y='"+by+"',");
+    graph.Append(VisualFilter(basis,from,still,out bx,out by,0)+"setpts=PTS-STARTPTS[subject];color=black:s="+w+"x"+h+":r="+Number(Video.Fps)+":d="+Sec(end-from)+"[matte];[matte][subject]overlay=x='"+bx+"':y='"+by+"',");
    }else graph.Append(Geometry(BaseFrame,w,h,true,out x,out y));
   }
   if(previewScale&&!ManualLoad&&from<Video.Duration)graph.Append("scale="+w+":"+h+",setsar=1,");
@@ -135,8 +157,10 @@ public partial class Engine {
    if(layers[j].VideoRemoved)continue;
    var p=layers[j];int input=j+1,delay=Math.Max(0,p.At-from);
    string lx,ly;
-   string style=VisualFilter(p,from,still,out lx,out ly);
-   graph.Append("["+input+":v:0]"+ReviewedFilter(p,from,true)+style+"setpts='PTS-STARTPTS+"+(still?"0":p.DelayExpression(from,delay))+"/TB'[layer"+j+"];");
+   graph.Append("["+input+":v:0]");
+   var reduced=PreviewInput(p,graph);
+   string style=VisualFilter(reduced,from,still,out lx,out ly,input);
+   graph.Append(reduced.LookFilter(p.MediaAt(p.Elapsed(from)),input,still)+ClipSubtitleFilter(p,p.MediaAt(p.Elapsed(from)))+ReviewedFilter(p,from,true)+style+"setpts='PTS-STARTPTS+"+(still?"0":p.DelayExpression(from,delay))+"/TB'[layer"+j+"];");
    graph.Append("[base"+baseIndex+"][layer"+j+"]overlay=x='"+lx+"':y='"+ly+"':eof_action=repeat:enable='gte(t,"+Sec(delay)+")*lt(t,"+Sec(p.End-from)+")'");
    if(j<last)graph.Append("[base"+(++baseIndex)+"];");else graph.Append(",");
   }

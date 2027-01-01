@@ -28,11 +28,13 @@ partial class Studio {
   foreach(var frame in stills.Values)frame.Dispose();
   stills.Clear();
  }
- static Bitmap ReadStill(Asset item,int time,int maxSize=1280,Placement style=null,int local=0){
-  string effects="";
+ static Bitmap ReadStill(Asset item,int time,int maxSize=1280,Placement style=null,int local=0,Engine owner=null){
+  string captions=owner==null||style==null?"":owner.ClipSubtitleFilter(style,time);
+  string look=style==null?"":style.LookFilter(time,0,true);
+  string effects=style==null?"":style.RoundFilter();
   if(style!=null&&style.Styled){
    Func<double,string> number=n=>n.ToString("0.########",System.Globalization.CultureInfo.InvariantCulture);
-   if(style.Key)effects="format=rgba,colorkey=0x"+(style.KeyColor&0xffffff).ToString("X6")+":"+number(style.Tolerance*.01)+":"+number(style.Softness*.01)+",";
+   if(style.Key)effects+="format=rgba,colorkey=0x"+(style.KeyColor&0xffffff).ToString("X6")+":"+number(style.Tolerance*.01)+":"+number(style.Softness*.01)+",";
    double alpha=style.Opacity*.01;
    if(style.FadeIn>0)alpha*=Math.Min(1,local/(double)style.FadeIn);
    if(style.FadeOut>0)alpha*=Math.Min(1,(style.Length-local)/(double)style.FadeOut);
@@ -41,7 +43,7 @@ partial class Studio {
   double factor=Math.Min(1,(double)maxSize/Math.Max(item.Width,item.Height));
   int w=Math.Max(1,(int)(item.Width*factor)),h=Math.Max(1,(int)(item.Height*factor));
   var bytes=new byte[w*h*4];
-  using(var proc=PipeReader((item.Image?"":"-ss "+time+"ms ")+"-i \""+item.File+"\" -map 0:v:0 -an -frames:v 1 -vf "+effects+"scale="+w+":"+h+" -pix_fmt bgra -f rawvideo pipe:1")){
+  using(var proc=PipeReader((item.Image?"":"-ss "+time+"ms ")+"-i \""+item.File+"\" -map 0:v:0 -an -frames:v 1 -vf \""+look+captions+effects+"scale="+w+":"+h+"\" -pix_fmt bgra -f rawvideo pipe:1",captions.Length==0?null:owner.SceneDirectory)){
    if(!Frame(proc.StandardOutput.BaseStream,bytes))return null;
   }
   var image=new Bitmap(w,h,PixelFormat.Format32bppArgb);
@@ -65,8 +67,8 @@ partial class Studio {
   try{
    for(int i=0;i<items.Length;i++){
     var asset=items[i].Item;int ms=times[i];
-    var style=items[i].Copy();int local=style.Local(t);
-    var bmp=await Task.Run(()=>ReadStill(asset,ms,1280,style,local));
+    var owner=engine;var style=items[i].Copy();int local=style.Local(t);
+    var bmp=await Task.Run(()=>ReadStill(asset,ms,1280,style,local,owner));
     if(bmp==null){if(id==previewGeneration)ClearPreview();return;}
     if(id!=previewGeneration||IsDisposed){bmp.Dispose();return;}
     stills.Add(items[i],bmp);

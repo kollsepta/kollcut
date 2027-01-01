@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Collections.Generic;
@@ -99,7 +99,7 @@ partial class Studio {
  }
  bool OnLane(Placement p){if(p.VideoRemoved||p.LaneIndex<visualScroll||p.LaneIndex>=visualScroll+upper.Length)return false;if(compact)return ViewTime(p.End)>startMs&&ViewTime(p.At)<startMs+spanMs&&ViewTime(p.End)>ViewTime(p.At);return p.End>startMs&&(p.At<startMs+spanMs||sliding!=null&&(p==sliding||p==pendingMove)||startMs+spanMs==ProjectEnd&&p.At>=ProjectEnd);}
  Rectangle TrackBadge(Placement p,Rectangle r){
-  if(p.VideoRemoved||p.Item.Media==null||p.Item.Media.Roles.Length<2||p.DockedStream<0||r.Width<41)return Rectangle.Empty;
+  if(AudioExpanded(p)||p.VideoRemoved||p.Item.Media==null||p.Item.Media.Roles.Length<2||p.DockedStream<0||r.Width<41)return Rectangle.Empty;
   int width=r.Width>=72?50:26;
   return new Rectangle(r.Right-width-7,r.Top+3,width,18);
  }
@@ -150,8 +150,9 @@ partial class Studio {
     }
    }
    if(selectedEvents.Contains(original))using(var outline=new Pen(mint,2))g.DrawRectangle(outline,r.X+1,r.Y+1,r.Width-3,r.Height-3);
-   var badge=TrackBadge(p,r);
-   if(!badge.IsEmpty||!ManualVideo&&!p.PinAudio&&p!=rowClip)DrawEmbedded(g,p,r,e.ClipRectangle);
+   bool expanded=AudioExpanded(original);
+   var badge=expanded?Rectangle.Empty:TrackBadge(p,r);
+   if(!expanded)DrawEmbedded(g,p,r,e.ClipRectangle);
    if(r.Width>34){
     var inner=r;inner.Inflate(-7,0);
     if(!badge.IsEmpty){
@@ -374,7 +375,7 @@ partial class Studio {
   }
   if(lane!=dragLane){
    if(ghost!=null&&ghost.At==oldAt)Remember();
-   SetLane(item,lane);
+   SetLane(item,lane);Arrange();strip.Invalidate();
   }
   audioRows.Invalidate();FocusLayer(item,true);
  }

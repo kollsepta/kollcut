@@ -45,7 +45,7 @@ partial class Studio {
    string ext=Path.GetExtension(file).ToLowerInvariant();
    if(ext==".mp3"||ext==".wav"){SetAudio(file);return;}
    if(new[]{".mp4",".mkv",".mov",".webm"}.Contains(ext)){
-    Compatibility.Record("probe");var m=Movie.Read(file);Compatibility.Record("probe complete");
+    Compatibility.Record("probe");var m=Movie.Read(file);m.Languages=Enumerable.Repeat(Lingua.Load().DefaultCode(),m.Roles.Length).ToArray();Compatibility.Record("probe complete");
     if(m.DetectedTracks>Movie.MaxTracks&&!ConfirmChoice("Choose audio tracks","This file has "+m.DetectedTracks+" audio tracks. Import the first six? The remaining tracks will be left out of the project."))return;
     if(main==null&&m.Roles.Length>0)Configure(m);
     else Register(new Asset(file,m,false));
@@ -82,7 +82,7 @@ partial class Studio {
   if((swapping||previous==item||ManualVideo)&&old!=null){draft.Extras=old.Extras;draft.MusicGains=old.MusicGains;draft.MusicMuted=old.MusicMuted;draft.SongFx=old.SongFx;}
   assets.Remove(item);assets.Insert(0,item);draft.StackOrder=assets;
   if(previous!=item){visualCount=Math.Max(1,placements.Select(q=>q.LaneIndex+1).DefaultIfEmpty(1).Max());visualScroll=0;expanded=null;}
-  if(!swapping&&!sourceOnly&&previous!=item){projectFile=null;savedData=null;Text=EditorName+" Beta 1.5.11";}
+  if(!swapping&&!sourceOnly&&previous!=item){projectFile=null;savedData=null;Text=EditorName+" Beta 1.7.1";}
   projectEnd=0;deleteTab=null;deleteExtra=null;main=active=item;engine=draft;engine.ConformMusic=prefs.ConformMusic;
   foreach(var song in engine.Extras.Where(x=>x.Music&&!x.Continuous.HasValue))song.Continuous=engine.ConformMusic;playhead=resumeAt=0;SetPicture(null);
   if(!restoring&&(previous!=item||old==null||old.ManualLoad)){autoRows=true;rowsWanted=Movie.MaxTracks;}
@@ -135,7 +135,7 @@ partial class Studio {
   tabs.BackColor=ink;strip.BackColor=panel;tabs.Cursor=Cursors.Hand;
   addTrack=Btn("+ Add track ▾",0,0,100,delegate{AddTrackMenu();});
   visualTools=Btn("Visual effects ▾",0,0,114,delegate{VisualMenu();});
-  hints.SetToolTip(visualTools,"Select a clip or Main for keyframes, opacity and chroma key. Drag the top corners of a clip for fades.");
+  hints.SetToolTip(visualTools,"Select Main or a clip for blur, pixelation, color, corners, keyframes and other visual tools.");
   hints.SetToolTip(addTrack,"Add a visual track or a Clip audio track.");
   SetupViews();SetupRows();SetupLanes();
   hints.SetToolTip(tabs,"Drag to reorder. Rightmost sources appear in front. Esc cancels.");

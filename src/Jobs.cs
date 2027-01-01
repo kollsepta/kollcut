@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Diagnostics;
 using System.Drawing;
@@ -78,7 +78,7 @@ partial class Studio {
  Stopwatch jobWatch=new Stopwatch(),phase=new Stopwatch();
  int currentStage;
  void SetupJobs(){
-  progressBox=new Form{Text="KollCut",BackColor=Surface.Tile,ForeColor=Color.White,Font=Font,ClientSize=new Size(510,310),ShowInTaskbar=false,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false};
+  progressBox=new EditorDialog{Text="KollCut",BackColor=Surface.Tile,ForeColor=Color.White,Font=Font,ClientSize=new Size(510,310),ShowInTaskbar=false,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false};
   Func<int,int,int,int,Label> label=(x,y,width,size)=>{
    var l=new Label{AutoEllipsis=true,Font=new Font("Segoe UI",size),ForeColor=dim};
    l.SetBounds(x,y,width,32);progressBox.Controls.Add(l);return l;
@@ -113,12 +113,12 @@ partial class Studio {
   stage.Text=job.Cancelled?"Cancelling…":job.Name;
   percent.Text=pc<0?"":pc+"%";
   elapsed.Text="Elapsed   "+jobWatch.Elapsed.ToString(@"hh\:mm\:ss");
-  bool render=progressBox.Text.Contains("Export")||progressBox.Text.Contains("Building editable clip");
+  bool render=progressBox.Text.Contains("Export")||progressBox.Text.Contains("Building editable clip")||progressBox.Text.Contains("Reverse clip")||progressBox.Text.Contains("Freeze frame")||progressBox.Text.Contains("Isolate subject");
   string eta=pc>=2&&pc<99&&phase.Elapsed.TotalSeconds>=2?
    TimeSpan.FromSeconds(phase.Elapsed.TotalSeconds*(100-pc)/pc).ToString(@"hh\:mm\:ss"):"—";
   estimate.Text=(render?"Est. remaining   ":"Est. left in stage   ")+eta;
   long bytes=System.Threading.Interlocked.Read(ref job.OutputBytes);
-  stats.Text=render&&movie!=null?String.Format("{0} FPS     ·     {1} speed     ·     {2:0.0} MB written",job.Fps,job.Speed,bytes/1000000.0):
+  stats.Text=job.Name=="Isolating subject locally"?"Local subject isolation    ·    U²-Net    ·    CPU":render&&movie!=null?String.Format("{0} FPS     ·     {1} speed     ·     {2:0.0} MB written",job.Fps,job.Speed,bytes/1000000.0):
    render?"Writing uncompressed audio":job.Device+"   ·   "+Engine.ModelName+"   ·   "+AnalysisLabels[Engine.AnalysisMode];
   detail.Text=job.Sound>=0?"Sound classifier    "+job.Sound+"%     ·     Current stage    "+Math.Max(0,pc)+"%":job.Previous==""?"":"Completed    "+job.Previous;
   double factor=job.Duration*.001*Math.Max(0,pc)/100/Math.Max(.01,phase.Elapsed.TotalSeconds);
@@ -132,7 +132,7 @@ partial class Studio {
   RefreshProgress();ticker.Start();status.Text=title+"…";
   progressBox.StartPosition=FormStartPosition.Manual;
   progressBox.Location=new Point(Left+(Width-progressBox.Width)/2,Top+(Height-progressBox.Height)/2);
-  progressBox.Opacity=Opacity==0?0:1;progressBox.Show(this);DarkFrame(progressBox);
+  progressBox.Opacity=Opacity==0?0:1;progressBox.Show(this);
  }
  void EndJob(Engine e){
   ticker.Stop();e.Job=null;job=null;progressBox.Hide();jobWatch.Stop();

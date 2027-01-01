@@ -62,7 +62,7 @@ partial class Studio {
    if(chosen.Any(t=>t.Cues.Any(c=>c.A>=c.B||String.IsNullOrWhiteSpace(c.Text)))){note.Text="Check the cue text and times before exporting.";return;}
    var data=engine.Srt(chosen);
    if(data.Length==0){note.Text="No visible captions. Check the audio mute and Show on video settings.";return;}
-   using(var save=new SaveFileDialog{Filter="SubRip subtitles (*.srt)|*.srt",DefaultExt="srt",FileName=Path.GetFileNameWithoutExtension(movie.Path)+(chosen.Length==1?".T"+(chosen[0].Track+1):"")+".srt"}){
+   using(var save=new SaveFileDialog{Filter="SubRip subtitles (*.srt)|*.srt",DefaultExt="srt",FileName=Path.GetFileNameWithoutExtension(movie.Path)+(chosen.Length==1?".T"+(chosen[0].Track+1)+"."+Lingua.Name(chosen[0].Lang):"")+".srt"}){
     if(save.ShowDialog(owner)!=DialogResult.OK)return;
     File.WriteAllText(save.FileName,data,new UTF8Encoding(true));note.Text="SRT saved using edited playback times.";
    }

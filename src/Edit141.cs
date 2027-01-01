@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -24,17 +24,15 @@ partial class Studio {
  }
  DialogResult ImportDialog(Form box){
   box.StartPosition=FormStartPosition.CenterParent;
-  if(Compatibility.Portable){Compatibility.Record("opening "+box.Text);try{return box.ShowDialog(this);}finally{EnsureEditorContext();}}if(engine==null&&Visible){
+  if(Compatibility.Portable)Compatibility.Record("opening "+box.Text);
+  else if(engine==null&&Visible){
    if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
-   Activate();
-   box.Shown+=delegate{
-    var area=Screen.FromControl(this).WorkingArea;
-    box.Location=new Point(area.Left+Math.Max(0,(area.Width-box.Width)/2),area.Top+Math.Max(0,(area.Height-box.Height)/2));
-    box.TopMost=true;box.BringToFront();box.Activate();
-    box.BeginInvoke(new Action(delegate{if(!box.IsDisposed){box.TopMost=false;box.Activate();}}));
-   };
+   if(!ContainsFocus)Activate();
+   var area=Screen.FromControl(this).WorkingArea;
+   box.StartPosition=FormStartPosition.Manual;
+   box.Location=new Point(area.Left+Math.Max(0,(area.Width-box.Width)/2),area.Top+Math.Max(0,(area.Height-box.Height)/2));
   }
-  try{return box.ShowDialog(this);}finally{EnsureEditorContext();if(Visible&&!IsDisposed)Activate();}
+  try{return box.ShowDialog(this);}finally{EnsureEditorContext();}
  }
  readonly WavePanel steadyList=new WavePanel{Visible=false};
  void StartReviewBuffer(){

@@ -118,6 +118,13 @@ partial class Studio {
   allEdits.Visible=editReview.Visible=!inBundle;
   if(inBundle)return;
   var r=review.Bounds;
+  if(sourceOnly){
+   int gap=6,outer=(r.Width-gap*2-18)/3;
+   allEdits.SetBounds(r.Left,r.Top,outer,r.Height);
+   subtitleButton.SetBounds(r.Right-outer,r.Top,outer,r.Height);
+   editReview.SetBounds(allEdits.Right+gap,r.Top,subtitleButton.Left-allEdits.Right-2*gap,r.Height);
+   return;
+  }
   int half=(r.Width-6)/2;allEdits.SetBounds(r.X,r.Y,half,r.Height);editReview.SetBounds(r.X+half+6,r.Y,r.Width-half-6,r.Height);
  }
  void ReviewCount(){

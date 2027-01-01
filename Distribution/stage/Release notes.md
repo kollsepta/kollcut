@@ -1,10 +1,18 @@
-# KollCut Beta 1.5.11 by Kollsepta
+# KollCut Beta 1.7.1 for Windows x64
 
-Unsigned Windows x64 test candidate. See LICENSE.md for the KollCut Community License. Matching source must accompany this release or be linked alongside it.
+## Since Beta 1.5.11
 
-- Right-click the preview and choose Crop. Drag a side for one edge or a corner for two. Press Esc to finish. Reset crop is under Show more.
-- Select a range on Main and right-click inside it to create an editable clip. The clip references your original file and follows the imported clip mute preference. Keep original media available.
-- Film Eater is the default icon. Change your logo independently in Settings.
-- Donate opens the creator's Ko-fi page in your browser.
+- Select speech languages, translate locally and stack subtitles. Export SRT files and reuse subtitle layouts.
+- Edit subtitles in Clip Review. Captions follow the clip through cuts, moves and resizing.
+- Choose render settings and stereo mixing at export. Moving clips between tracks keeps audio rows steady.
+- Use Advanced visual effects for timed blur, pixelation, color and rounded corners. Add freeze frames, reverse replays and subject isolation.
+- Preview stacked effects at a lower resolution when playback falls behind. Export keeps full resolution.
+- Check for updates in Settings. Install this unsigned beta manually.
 
-Back up projects before testing. See START HERE.txt for installation, Components.txt for downloads and Notices for upstream license texts. Third-party components belong to their respective authors.
+## Known limitations
+
+Subject isolation is experimental. It can miss parts of a subject or keep background details, especially with small faces, avatars and gameplay overlays. Heavy effects may still cause playback stutter.
+
+## Install
+
+Extract the entire ZIP into a new writable folder and open KollCut.exe. Keep Runtime beside it. First setup downloads about 1.5 GB from component publishers. Allow 3 GB of free space plus room for projects. Translation and isolation require additional downloads. Back up projects before opening them in this beta.

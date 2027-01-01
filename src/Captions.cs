@@ -15,6 +15,12 @@ public class CaptionStyle {
  public CaptionStyle Copy(){return (CaptionStyle)MemberwiseClone();}
 }
 public class CaptionCue {
+ public string Link;
+ public int? PositionX,PositionY;
+ public CaptionStyle Positioned(CaptionStyle original){
+  if(!PositionX.HasValue||!PositionY.HasValue)return original;
+  var result=original.Copy();result.X=Math.Max(0,Math.Min(100,PositionX.Value));result.Y=Math.Max(0,Math.Min(100,PositionY.Value));return result;
+ }
  public int A,B,Speaker;
  internal int Hot=-1,Origin,Finish;
  public string Text;
@@ -32,6 +38,8 @@ public class CaptionCue {
  public override string ToString(){return TimeSpan.FromMilliseconds(A).ToString(@"hh\:mm\:ss\.fff")+"     "+(Speaker>0?"S"+Speaker+"   ":"")+Text;}
 }
 public class CaptionTrack {
+ public string Lang="en";
+ public bool Additional,Stack,Linked;
  public int Track,Group=3;
  public bool Enabled=true,Reveal,Identify;
  public int Expected;
@@ -86,11 +94,13 @@ public partial class Engine {
  }
  // Build source-time runs once per edit. Cuts and local mutes also mask words inside a phrase.
  public IEnumerable<CaptionCue[]> VisibleCaptions(IEnumerable<CaptionTrack> tracks=null,bool plain=false){
-  if(Video==null||tracks==null&&Captions.Count==0)yield break;
-  var dropped=SkipTimes();
-  foreach(var t in tracks??Captions){
+  if(Video==null||tracks==null&&Captions.Count==0)return Enumerable.Empty<CaptionCue[]>();
+  return CaptionRuns(Video,tracks??Captions,SkipTimes(),cuts,Muted,plain);
+ }
+ internal static IEnumerable<CaptionCue[]> CaptionRuns(Movie Video,IEnumerable<CaptionTrack> tracks,List<int[]> dropped,IEnumerable<Cut> cuts,ICollection<int> Muted,bool plain){
+  foreach(var t in tracks){
    if(!t.Enabled||t.Track<0||t.Track>=Video.Roles.Length||Video.Roles[t.Track]==Role.Exclude||Muted.Contains(t.Track))continue;
-   var gaps=Union(dropped.Concat(cuts.Where(c=>c.Use&&c.Mute&&c.Track==t.Track).Select(c=>new[]{c.A,c.B})));
+   var gaps=Union(dropped.Select(g=>new[]{g[0],g[1]}).Concat(cuts.Where(c=>c.Use&&c.Mute&&c.Track==t.Track).Select(c=>new[]{c.A,c.B})));
    int k=0;
    var runs=new List<CaptionCue>();
    foreach(var c in t.Cues.OrderBy(c=>c.A)){
@@ -100,7 +110,7 @@ public partial class Engine {
      while(k<gaps.Count&&gaps[k][1]<=a)k++;
      if(k<gaps.Count&&gaps[k][0]<=a){a=gaps[k][1];continue;}
      int b=k<gaps.Count?Math.Min(end,gaps[k][0]):end;
-     var style=c.Style??t.SpeakerStyle(c.Speaker);
+     var style=c.Positioned(c.Style??t.SpeakerStyle(c.Speaker));
      if(parts==null){
       if(!String.IsNullOrWhiteSpace(c.Text))runs.Add(new CaptionCue{A=a,B=b,Text=c.Text,Style=style,Speaker=c.Speaker,Origin=a,Finish=b});
      }else{
@@ -119,10 +129,36 @@ public partial class Engine {
  }
  static string Tint(int rgb){var c=Color.FromArgb(rgb);return "&H"+c.B.ToString("X2")+c.G.ToString("X2")+c.R.ToString("X2")+"&";}
  static string Stamp(int ms){return TimeSpan.FromMilliseconds((ms+9)/10*10).ToString(@"h\:mm\:ss\.ff");}
+ internal bool BundleCaptions;
  bool WriteSubtitles(){
-  var runs=VisibleCaptions().ToList();if(runs.Count==0)return false;
-  int width=(int)Math.Round(Video.CanvasW*1080.0/Video.CanvasH);
-  using(var f=new StreamWriter(Path.Combine(dir,"captions.ass"),false,new UTF8Encoding(true))){
+  return WriteCaptionFile("captions.ass",VisibleCaptions().ToList(),Video.CanvasW,Video.CanvasH);
+ }
+ internal string SceneDirectory{get{return dir;}}
+ // Reviews are immutable. Reuse source-time scripts across seeks and placement changes.
+ readonly System.Runtime.CompilerServices.ConditionalWeakTable<SourceReview,Dictionary<string,string>> clipScripts=
+  new System.Runtime.CompilerServices.ConditionalWeakTable<SourceReview,Dictionary<string,string>>();
+ internal string ClipSubtitleFilter(Placement p,int sourceMs){
+  var review=p.Review;
+  if(BundleCaptions||review==null||review.SavedCaptions==null||review.SavedCaptions.Length==0||p.VideoRemoved)return "";
+  var scripts=clipScripts.GetOrCreateValue(review);
+  string key=String.Join("-",p.Tracks.Where(p.HasStream));
+  string file;
+  lock(scripts){
+   if(!scripts.TryGetValue(key,out file)){
+    file="clip-"+Guid.NewGuid().ToString("N")+".ass";
+    if(!WriteCaptionFile(file,p.ClipCaptions().ToList(),p.Item.Width,p.Item.Height))file="";
+    scripts.Add(key,file);
+   }
+  }
+  if(file.Length==0)return "";
+  // Inputs are seeked independently. Restore source PTS for ASS only, then
+  // let the normal cut, speed, crop, transform and Conform filters run.
+  return "settb=AVTB,setpts=PTS-STARTPTS+"+sourceMs+"*1000,ass=filename="+file+",setpts=PTS-STARTPTS,";
+ }
+ bool WriteCaptionFile(string file,List<CaptionCue[]> runs,int w,int h){
+  if(runs.Count==0)return false;
+  int width=(int)Math.Round(w*1080.0/h);
+  using(var f=new StreamWriter(Path.Combine(dir,file),false,new UTF8Encoding(true))){
    f.WriteLine(@"[Script Info]
 ScriptType: v4.00+
 WrapStyle: 2
